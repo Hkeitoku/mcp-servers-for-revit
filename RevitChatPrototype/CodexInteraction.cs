@@ -8,7 +8,8 @@ internal sealed record CodexQuestion(string Id, string Prompt, IReadOnlyList<Cod
     bool FreeText, bool Secret = false);
 
 internal sealed record CodexInteraction(string Title, string Details, IReadOnlyList<CodexQuestion> Questions,
-    Func<IReadOnlyDictionary<string, string>?, object> Answer, IReadOnlyList<CodexAccessChoice>? AccessChoices = null)
+    Func<IReadOnlyDictionary<string, string>?, object> Answer, IReadOnlyList<CodexAccessChoice>? AccessChoices = null,
+    bool CanBatch = false)
 {
     internal static CodexInteraction? Parse(string method, JsonElement data)
     {
@@ -30,10 +31,14 @@ internal sealed record CodexInteraction(string Title, string Details, IReadOnlyL
                 string server = Text(data, "serverName") ?? "MCP";
                 string details = prompt;
                 IReadOnlyList<CodexAccessChoice>? access = null;
+                bool canBatch = false;
                 if (data.TryGetProperty("_meta", out var meta) && meta.ValueKind == JsonValueKind.Object)
                 {
                     if (Text(meta, "tool_name") is { Length: > 0 } tool)
+                    {
                         details += $"\n\nツール　{tool}";
+                        canBatch = Text(meta, "codex_approval_kind") == "mcp_tool_call";
+                    }
                     if (Text(meta, "tool_params_display") is { Length: > 0 } display)
                         details += $"\n{display}";
                     else if (meta.TryGetProperty("tool_params", out var arguments) &&
@@ -42,7 +47,7 @@ internal sealed record CodexInteraction(string Title, string Details, IReadOnlyL
                     access = GetAccessChoices(meta);
                 }
                 return new($"{server} の実行確認", details, [],
-                    answer => McpApproval(answer is not null), access);
+                    answer => McpApproval(answer is not null), access, canBatch);
 
             case "mcpServer/elicitation/request":
                 return null;

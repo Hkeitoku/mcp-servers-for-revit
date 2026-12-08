@@ -164,6 +164,9 @@
                                     Click="NewChat" Content="＋" ToolTip="新しいチャット" AutomationProperties.Name="新しいチャット"/>
                             <Button x:Name="HistoryButton" DockPanel.Dock="Right" Style="{StaticResource ToolbarAction}"
                                     Click="OpenPicker" Content="◷" ToolTip="プロジェクト別の履歴" AutomationProperties.Name="プロジェクト別の履歴"/>
+                            <Button x:Name="ApprovalsButton" DockPanel.Dock="Right" Style="{StaticResource Action}"
+                                    Click="ToggleApprovals" Content="承認" IsEnabled="False" Padding="6,2" FontSize="12"
+                                    ToolTip="保留中の承認と質問を表示" AutomationProperties.Name="保留中の承認を表示"/>
                             <ComboBox x:Name="ChatSelector" Margin="0,0,4,0" Style="{StaticResource ChatTitleSelector}"
                                       SelectionChanged="SelectChat" AutomationProperties.Name="チャット切り替え">
                                 <ComboBox.ItemTemplate>
@@ -267,6 +270,27 @@
             <Border x:Name="CodexConfirmation" Visibility="Collapsed" CornerRadius="9" Padding="8"
                     Background="#EDF5EF" BorderBrush="{StaticResource Line}" BorderThickness="1" Margin="0,0,0,5">
                 <StackPanel>
+                    <ComboBox x:Name="CodexPendingSelector" Visibility="Collapsed" MinHeight="28" Margin="0,0,0,5"
+                              SelectionChanged="SelectPendingCodexInteraction" DisplayMemberPath="Label"
+                              AutomationProperties.Name="確認する項目"/>
+                    <Expander x:Name="CodexBatchReview" Visibility="Collapsed" Header="まとめて確認" Margin="0,0,0,5">
+                        <StackPanel>
+                            <ScrollViewer MaxHeight="200" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <ItemsControl x:Name="CodexBatchItems">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,4,0,6">
+                                                <TextBlock Text="{Binding Label}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                <TextBlock Text="{Binding Request.Details}" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                            <Button x:Name="AcceptCodexBatchButton" Click="AcceptCodexBatch" Style="{StaticResource Primary}"
+                                    HorizontalAlignment="Right" Margin="0,3,0,5"/>
+                        </StackPanel>
+                    </Expander>
                     <TextBlock x:Name="CodexConfirmationTitle" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,4"/>
                     <ScrollViewer MaxHeight="230" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <StackPanel x:Name="CodexConfirmationFields"/>
@@ -279,8 +303,8 @@
                                    TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,3,0,0"/>
                     </StackPanel>
                     <WrapPanel HorizontalAlignment="Right" Margin="0,5,0,0">
-                        <Button x:Name="DeclineCodexButton" Style="{StaticResource Action}" Margin="0,0,5,0"/>
-                        <Button x:Name="AcceptCodexButton" Style="{StaticResource Primary}"/>
+                        <Button x:Name="DeclineCodexButton" Click="DeclineCodexInteraction" Style="{StaticResource Action}" Margin="0,0,5,0"/>
+                        <Button x:Name="AcceptCodexButton" Click="AcceptCodexInteraction" Style="{StaticResource Primary}"/>
                     </WrapPanel>
                 </StackPanel>
             </Border>

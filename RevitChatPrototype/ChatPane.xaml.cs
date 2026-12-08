@@ -37,9 +37,20 @@ public partial class ChatPane : Page, IDockablePaneProvider, IDisposable
     private readonly Stopwatch _chatElapsed = new();
     private readonly DispatcherTimer _chatActivityTimer;
     private bool _chatDotsAnimating;
+    private readonly List<PendingCodexInteraction> _pendingCodexInteractions = [];
+    private readonly Dictionary<string, Func<string>> _codexFields = [];
+    private PendingCodexInteraction? _displayedCodexRequest;
+    private bool _refreshingCodexRequests;
     private RevitTarget? _modelTarget;
     private bool _modelTargetSelected;
     private (string Prompt, WallHeightPreview Preview)? _pendingHeight;
+
+    private sealed record PendingCodexInteraction(CodexInteraction Request, TaskCompletionSource<object> Answer,
+        CancellationToken Cancellation)
+    {
+        public string Label => Request.Title;
+        public bool IsPending => !Answer.Task.IsCompleted && !Cancellation.IsCancellationRequested;
+    }
 
     internal ChatPane(RevitRequests requests, ChatShelf? shelf = null)
     {
@@ -309,7 +320,7 @@ public partial class ChatPane : Page, IDockablePaneProvider, IDisposable
     private void SetChatActivity(string text, bool waitingForUser = false)
     {
         if (!_chatActivityTimer.IsEnabled ||
-            (!waitingForUser && CodexConfirmation.Visibility == Visibility.Visible))
+            (!waitingForUser && _pendingCodexInteractions.Any(item => item.IsPending)))
             return;
         ChatActivityText.Text = text;
         ChatActivityDots.Opacity = waitingForUser ? 0.45 : 1;
@@ -676,15 +687,78 @@ public partial class ChatPane : Page, IDockablePaneProvider, IDisposable
 
     private async Task<object> PromptCodexInteractionAsync(CodexInteraction request, CancellationToken ct)
     {
-        var answer = new TaskCompletionSource<object>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var fields = new Dictionary<string, Func<string>>();
-        void UpdateAccept() => AcceptCodexButton.IsEnabled =
-            fields.Values.All(read => !string.IsNullOrWhiteSpace(read()));
-        void Accept(object sender, RoutedEventArgs args) =>
-            answer.TrySetResult(CodexAccessSelector.SelectedItem is CodexAccessChoice access
-                ? access.Answer() : request.Answer(fields.ToDictionary(pair => pair.Key, pair => pair.Value())));
-        void Decline(object sender, RoutedEventArgs args) => answer.TrySetResult(request.Answer(null));
+        var pending = new PendingCodexInteraction(request, new(TaskCreationOptions.RunContinuationsAsynchronously), ct);
+        _pendingCodexInteractions.Add(pending);
+        CodexConfirmation.Visibility = Visibility.Visible;
+        RefreshCodexRequests();
+        try
+        {
+            return await pending.Answer.Task.WaitAsync(ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            await Dispatcher.InvokeAsync(() =>
+            {
+                _pendingCodexInteractions.Remove(pending);
+                RefreshCodexRequests();
+            }).Task.ConfigureAwait(false);
+        }
+    }
 
+    private void RefreshCodexRequests()
+    {
+        var pending = _pendingCodexInteractions.Where(item => item.IsPending).ToArray();
+        ApprovalsButton.IsEnabled = pending.Length > 0;
+        ApprovalsButton.Content = pending.Length == 0 ? "承認" : $"承認 {pending.Length}";
+
+        var selection = _displayedCodexRequest is { IsPending: true } current ? current : pending.FirstOrDefault();
+        _refreshingCodexRequests = true;
+        CodexPendingSelector.ItemsSource = pending;
+        CodexPendingSelector.SelectedItem = selection;
+        CodexPendingSelector.Visibility = pending.Length > 1 ? Visibility.Visible : Visibility.Collapsed;
+        _refreshingCodexRequests = false;
+
+        var batch = pending.Where(item => item.Request.CanBatch).ToArray();
+        CodexBatchReview.IsExpanded = false;
+        CodexBatchItems.ItemsSource = batch;
+        CodexBatchReview.Visibility = batch.Length > 1 ? Visibility.Visible : Visibility.Collapsed;
+        AcceptCodexBatchButton.Content = $"{batch.Length}件を今回だけ許可";
+
+        DisplayCodexRequest(selection);
+        if (pending.Length != 0)
+            SetChatActivity($"{pending.Length}件の確認を待っています…", waitingForUser: true);
+        else
+        {
+            CodexConfirmation.Visibility = Visibility.Collapsed;
+            SetChatActivity("Codexの処理を再開中…");
+        }
+    }
+
+    private void ToggleApprovals(object sender, RoutedEventArgs e)
+    {
+        if (_pendingCodexInteractions.Any(item => item.IsPending))
+            CodexConfirmation.Visibility = CodexConfirmation.Visibility == Visibility.Visible
+                ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void SelectPendingCodexInteraction(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_refreshingCodexRequests)
+            DisplayCodexRequest(CodexPendingSelector.SelectedItem as PendingCodexInteraction);
+    }
+
+    private void DisplayCodexRequest(PendingCodexInteraction? pending)
+    {
+        if (ReferenceEquals(_displayedCodexRequest, pending))
+            return;
+        _displayedCodexRequest = pending;
+        _codexFields.Clear();
+        CodexConfirmationFields.Children.Clear();
+        CodexAccessSelector.ItemsSource = null;
+        if (pending is null)
+            return;
+
+        var request = pending.Request;
         bool asksQuestions = request.Questions.Count != 0;
         bool hasAccessChoices = request.AccessChoices is { Count: > 1 };
         CodexConfirmationTitle.Text = request.Title;
@@ -705,54 +779,64 @@ public partial class ChatPane : Page, IDockablePaneProvider, IDisposable
                 choices = new System.Windows.Controls.ComboBox { MinHeight = 28 };
                 foreach (var option in question.Options)
                     choices.Items.Add(new ComboBoxItem { Content = option.Label, ToolTip = option.Description });
-                choices.SelectionChanged += (_, _) => UpdateAccept();
+                choices.SelectionChanged += (_, _) => UpdateCodexAccept();
                 CodexConfirmationFields.Children.Add(choices);
             }
 
             Func<string> readChoice = () =>
                 (choices?.SelectedItem as ComboBoxItem)?.Content as string ?? "";
             if (!question.FreeText)
-                fields.Add(question.Id, readChoice);
+                _codexFields.Add(question.Id, readChoice);
             else if (question.Secret)
             {
                 var input = new PasswordBox { MinHeight = 28 };
-                input.PasswordChanged += (_, _) => UpdateAccept();
+                input.PasswordChanged += (_, _) => UpdateCodexAccept();
                 CodexConfirmationFields.Children.Add(input);
-                fields.Add(question.Id, () => readChoice() is { Length: > 0 } option ? option : input.Password);
+                _codexFields.Add(question.Id, () => readChoice() is { Length: > 0 } option ? option : input.Password);
             }
             else
             {
                 var input = new System.Windows.Controls.TextBox { MinHeight = 28 };
-                input.TextChanged += (_, _) => UpdateAccept();
+                input.TextChanged += (_, _) => UpdateCodexAccept();
                 CodexConfirmationFields.Children.Add(input);
-                fields.Add(question.Id, () => readChoice() is { Length: > 0 } option ? option : input.Text);
+                _codexFields.Add(question.Id, () => readChoice() is { Length: > 0 } option ? option : input.Text);
             }
         }
 
         AcceptCodexButton.Content = asksQuestions ? "回答を送る" : hasAccessChoices ? "許可" : "今回だけ許可";
         DeclineCodexButton.Content = asksQuestions ? "キャンセル" : "拒否";
-        AcceptCodexButton.Click += Accept;
-        DeclineCodexButton.Click += Decline;
-        UpdateAccept();
-        CodexConfirmation.Visibility = Visibility.Visible;
-        SetChatActivity("確認の回答を待っています…", waitingForUser: true);
-        try
+        UpdateCodexAccept();
+    }
+
+    private void UpdateCodexAccept() => AcceptCodexButton.IsEnabled =
+        _displayedCodexRequest is { IsPending: true } && _codexFields.Values.All(read => !string.IsNullOrWhiteSpace(read()));
+
+    private void AcceptCodexInteraction(object sender, RoutedEventArgs e)
+    {
+        if (_displayedCodexRequest is not { IsPending: true } pending || !AcceptCodexButton.IsEnabled)
+            return;
+        pending.Answer.TrySetResult(CodexAccessSelector.SelectedItem is CodexAccessChoice access
+            ? access.Answer() : pending.Request.Answer(_codexFields.ToDictionary(pair => pair.Key, pair => pair.Value())));
+        RefreshCodexRequests();
+    }
+
+    private void DeclineCodexInteraction(object sender, RoutedEventArgs e)
+    {
+        if (_displayedCodexRequest is { IsPending: true } pending)
         {
-            return await answer.Task.WaitAsync(ct).ConfigureAwait(false);
+            pending.Answer.TrySetResult(pending.Request.Answer(null));
+            RefreshCodexRequests();
         }
-        finally
-        {
-            await Dispatcher.InvokeAsync(() =>
-            {
-                AcceptCodexButton.Click -= Accept;
-                DeclineCodexButton.Click -= Decline;
-                CodexConfirmation.Visibility = Visibility.Collapsed;
-                CodexConfirmationFields.Children.Clear();
-                CodexAccessPanel.Visibility = Visibility.Collapsed;
-                CodexAccessSelector.ItemsSource = null;
-                SetChatActivity("Codexの処理を再開中…");
-            }).Task.ConfigureAwait(false);
-        }
+    }
+
+    private void AcceptCodexBatch(object sender, RoutedEventArgs e)
+    {
+        if (!CodexBatchReview.IsExpanded || CodexBatchItems.ItemsSource is not PendingCodexInteraction[] batch)
+            return;
+        foreach (var pending in batch)
+            if (pending.IsPending)
+                pending.Answer.TrySetResult(pending.Request.Answer(new Dictionary<string, string>()));
+        RefreshCodexRequests();
     }
 
     private void OpenAddMenu(object sender, RoutedEventArgs e)
