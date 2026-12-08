@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RevitAddIns>
+  <AddIn Type="Application">
+    <Name>Revit チャット (試作)</Name>
+    <Assembly>RevitChatPrototype\CodexWindow\RevitChatPrototype.dll</Assembly>
+    <AddInId>E73E00A2-E589-4163-9378-EB3D58C56C41</AddInId>
+    <FullClassName>RevitChatPrototype.ChatApplication</FullClassName>
+    <VendorId>REVC</VendorId>
+    <VendorDescription>Revit チャット試作</VendorDescription>
+  </AddIn>
+</RevitAddIns>
