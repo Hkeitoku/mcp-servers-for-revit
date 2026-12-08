@@ -247,6 +247,13 @@
                     <ScrollViewer MaxHeight="230" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <StackPanel x:Name="CodexConfirmationFields"/>
                     </ScrollViewer>
+                    <StackPanel x:Name="CodexAccessPanel" Visibility="Collapsed" Margin="0,7,0,0">
+                        <Label Content="許可する範囲" Target="{Binding ElementName=CodexAccessSelector}" Padding="0,0,0,3"/>
+                        <ComboBox x:Name="CodexAccessSelector" DisplayMemberPath="Label" MinHeight="28"
+                                  AutomationProperties.Name="許可する範囲"/>
+                        <TextBlock Text="{Binding SelectedItem.Description, ElementName=CodexAccessSelector}"
+                                   TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,3,0,0"/>
+                    </StackPanel>
                     <WrapPanel HorizontalAlignment="Right" Margin="0,5,0,0">
                         <Button x:Name="DeclineCodexButton" Style="{StaticResource Action}" Margin="0,0,5,0"/>
                         <Button x:Name="AcceptCodexButton" Style="{StaticResource Primary}"/>

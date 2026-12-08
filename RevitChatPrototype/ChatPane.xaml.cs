@@ -596,11 +596,16 @@ public partial class ChatPane : Page, IDockablePaneProvider, IDisposable
         void UpdateAccept() => AcceptCodexButton.IsEnabled =
             fields.Values.All(read => !string.IsNullOrWhiteSpace(read()));
         void Accept(object sender, RoutedEventArgs args) =>
-            answer.TrySetResult(request.Answer(fields.ToDictionary(pair => pair.Key, pair => pair.Value())));
+            answer.TrySetResult(CodexAccessSelector.SelectedItem is CodexAccessChoice access
+                ? access.Answer() : request.Answer(fields.ToDictionary(pair => pair.Key, pair => pair.Value())));
         void Decline(object sender, RoutedEventArgs args) => answer.TrySetResult(request.Answer(null));
 
         bool asksQuestions = request.Questions.Count != 0;
+        bool hasAccessChoices = request.AccessChoices is { Count: > 1 };
         CodexConfirmationTitle.Text = request.Title;
+        CodexAccessSelector.ItemsSource = request.AccessChoices;
+        CodexAccessSelector.SelectedIndex = hasAccessChoices ? 0 : -1;
+        CodexAccessPanel.Visibility = hasAccessChoices ? Visibility.Visible : Visibility.Collapsed;
         if (request.Details.Length != 0)
             CodexConfirmationFields.Children.Add(new TextBlock { Text = request.Details, TextWrapping = TextWrapping.Wrap });
         foreach (var question in request.Questions)
@@ -639,7 +644,7 @@ public partial class ChatPane : Page, IDockablePaneProvider, IDisposable
             }
         }
 
-        AcceptCodexButton.Content = asksQuestions ? "回答を送る" : "今回だけ許可";
+        AcceptCodexButton.Content = asksQuestions ? "回答を送る" : hasAccessChoices ? "許可" : "今回だけ許可";
         DeclineCodexButton.Content = asksQuestions ? "キャンセル" : "拒否";
         AcceptCodexButton.Click += Accept;
         DeclineCodexButton.Click += Decline;
@@ -658,6 +663,8 @@ public partial class ChatPane : Page, IDockablePaneProvider, IDisposable
                 DeclineCodexButton.Click -= Decline;
                 CodexConfirmation.Visibility = Visibility.Collapsed;
                 CodexConfirmationFields.Children.Clear();
+                CodexAccessPanel.Visibility = Visibility.Collapsed;
+                CodexAccessSelector.ItemsSource = null;
                 ShowStatus("Codexが応答中…");
             }).Task.ConfigureAwait(false);
         }

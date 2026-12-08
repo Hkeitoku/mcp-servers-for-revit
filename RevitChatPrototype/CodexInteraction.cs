@@ -3,11 +3,12 @@ using System.Text.Json;
 namespace RevitChatPrototype;
 
 internal sealed record CodexOption(string Label, string? Description = null);
+internal sealed record CodexAccessChoice(string Label, string Description, Func<object> Answer);
 internal sealed record CodexQuestion(string Id, string Prompt, IReadOnlyList<CodexOption> Options,
     bool FreeText, bool Secret = false);
 
 internal sealed record CodexInteraction(string Title, string Details, IReadOnlyList<CodexQuestion> Questions,
-    Func<IReadOnlyDictionary<string, string>?, object> Answer)
+    Func<IReadOnlyDictionary<string, string>?, object> Answer, IReadOnlyList<CodexAccessChoice>? AccessChoices = null)
 {
     internal static CodexInteraction? Parse(string method, JsonElement data)
     {
@@ -28,6 +29,7 @@ internal sealed record CodexInteraction(string Title, string Details, IReadOnlyL
 
                 string server = Text(data, "serverName") ?? "MCP";
                 string details = prompt;
+                IReadOnlyList<CodexAccessChoice>? access = null;
                 if (data.TryGetProperty("_meta", out var meta) && meta.ValueKind == JsonValueKind.Object)
                 {
                     if (Text(meta, "tool_name") is { Length: > 0 } tool)
@@ -37,13 +39,10 @@ internal sealed record CodexInteraction(string Title, string Details, IReadOnlyL
                     else if (meta.TryGetProperty("tool_params", out var arguments) &&
                         arguments.ValueKind != JsonValueKind.Null)
                         details += $"\n{arguments.GetRawText()}";
+                    access = GetAccessChoices(meta);
                 }
-                return new($"{server} の実行確認", details, [], answer => new
-                {
-                    action = answer is null ? "decline" : "accept",
-                    content = answer is null ? null : new Dictionary<string, object>(),
-                    _meta = (object?)null
-                });
+                return new($"{server} の実行確認", details, [],
+                    answer => McpApproval(answer is not null), access);
 
             case "mcpServer/elicitation/request":
                 return null;
@@ -71,6 +70,39 @@ internal sealed record CodexInteraction(string Title, string Details, IReadOnlyL
                 return null;
         }
     }
+
+    private static IReadOnlyList<CodexAccessChoice>? GetAccessChoices(JsonElement meta)
+    {
+        if (Text(meta, "codex_approval_kind") != "mcp_tool_call" || !meta.TryGetProperty("persist", out var modes))
+            return null;
+
+        bool Supports(string mode) => modes.ValueKind switch
+        {
+            JsonValueKind.String => modes.GetString() == mode,
+            JsonValueKind.Array => modes.EnumerateArray().Any(option =>
+                option.ValueKind == JsonValueKind.String && option.GetString() == mode),
+            _ => false
+        };
+
+        var choices = new List<CodexAccessChoice>
+        {
+            new("今回だけ", "この要求を1回だけ許可します。", () => McpApproval(true))
+        };
+        if (Supports("session"))
+            choices.Add(new("この応答中", "今回の応答が終わるまで、同じツールの許可を記憶します。",
+                () => McpApproval(true, "session")));
+        if (Supports("always"))
+            choices.Add(new("今後もこのツールを許可", "Codexの設定に保存され、別のチャットにも適用されます。",
+                () => McpApproval(true, "always")));
+        return choices.Count > 1 ? choices : null;
+    }
+
+    private static object McpApproval(bool accepted, string? persist = null) => new
+    {
+        action = accepted ? "accept" : "decline",
+        content = accepted ? new Dictionary<string, object>() : null,
+        _meta = persist is null ? null : new { persist }
+    };
 
     private static CodexInteraction? ParseQuestions(JsonElement data)
     {
