@@ -240,6 +240,19 @@
         <StackPanel Grid.Row="1">
             <TextBlock x:Name="Status" TextWrapping="Wrap" Margin="1,4,1,4"
                        Foreground="{StaticResource Muted}" FontSize="12"/>
+            <Border x:Name="CodexConfirmation" Visibility="Collapsed" CornerRadius="9" Padding="8"
+                    Background="#EDF5EF" BorderBrush="{StaticResource Line}" BorderThickness="1" Margin="0,0,0,5">
+                <StackPanel>
+                    <TextBlock x:Name="CodexConfirmationTitle" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                    <ScrollViewer MaxHeight="230" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel x:Name="CodexConfirmationFields"/>
+                    </ScrollViewer>
+                    <WrapPanel HorizontalAlignment="Right" Margin="0,5,0,0">
+                        <Button x:Name="DeclineCodexButton" Style="{StaticResource Action}" Margin="0,0,5,0"/>
+                        <Button x:Name="AcceptCodexButton" Style="{StaticResource Primary}"/>
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
             <Border x:Name="ChangePreview" Visibility="Collapsed" CornerRadius="9" Padding="8"
                     Background="#EDF5EF" BorderBrush="{StaticResource Line}" BorderThickness="1" Margin="0,0,0,5">
                 <StackPanel>

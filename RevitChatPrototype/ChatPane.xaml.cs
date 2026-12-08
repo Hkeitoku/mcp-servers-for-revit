@@ -226,7 +226,7 @@ public partial class ChatPane : Page, IDockablePaneProvider, IDisposable
                         Dispatcher.BeginInvoke(new Action(() => UpdatePreview(text)));
                 });
                 reply = await _codex.ReplyAsync(_activeChat.CodexId, prompt, _activeChat.Shared,
-                    replyProgress: preview);
+                    replyProgress: preview, interact: ShowCodexInteractionAsync);
                 receiving = false;
             }
             string author = useViewMcp ? "Revit MCP" : "Codex";
@@ -583,6 +583,84 @@ public partial class ChatPane : Page, IDockablePaneProvider, IDisposable
         ApplyHeightButton.IsEnabled = CancelHeightButton.IsEnabled = !busy;
         Input.IsReadOnly = _pendingHeight is not null;
         RefreshComposer();
+    }
+
+    private Task<object> ShowCodexInteractionAsync(CodexInteraction request, CancellationToken ct) =>
+        Dispatcher.InvokeAsync(() => PromptCodexInteractionAsync(request, ct),
+            System.Windows.Threading.DispatcherPriority.Normal, ct).Task.Unwrap();
+
+    private async Task<object> PromptCodexInteractionAsync(CodexInteraction request, CancellationToken ct)
+    {
+        var answer = new TaskCompletionSource<object>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var fields = new Dictionary<string, Func<string>>();
+        void UpdateAccept() => AcceptCodexButton.IsEnabled =
+            fields.Values.All(read => !string.IsNullOrWhiteSpace(read()));
+        void Accept(object sender, RoutedEventArgs args) =>
+            answer.TrySetResult(request.Answer(fields.ToDictionary(pair => pair.Key, pair => pair.Value())));
+        void Decline(object sender, RoutedEventArgs args) => answer.TrySetResult(request.Answer(null));
+
+        bool asksQuestions = request.Questions.Count != 0;
+        CodexConfirmationTitle.Text = request.Title;
+        if (request.Details.Length != 0)
+            CodexConfirmationFields.Children.Add(new TextBlock { Text = request.Details, TextWrapping = TextWrapping.Wrap });
+        foreach (var question in request.Questions)
+        {
+            CodexConfirmationFields.Children.Add(new TextBlock
+            {
+                Text = question.Prompt, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 5, 0, 3)
+            });
+            System.Windows.Controls.ComboBox? choices = null;
+            if (question.Options.Count != 0)
+            {
+                choices = new System.Windows.Controls.ComboBox { MinHeight = 28 };
+                foreach (var option in question.Options)
+                    choices.Items.Add(new ComboBoxItem { Content = option.Label, ToolTip = option.Description });
+                choices.SelectionChanged += (_, _) => UpdateAccept();
+                CodexConfirmationFields.Children.Add(choices);
+            }
+
+            Func<string> readChoice = () =>
+                (choices?.SelectedItem as ComboBoxItem)?.Content as string ?? "";
+            if (!question.FreeText)
+                fields.Add(question.Id, readChoice);
+            else if (question.Secret)
+            {
+                var input = new PasswordBox { MinHeight = 28 };
+                input.PasswordChanged += (_, _) => UpdateAccept();
+                CodexConfirmationFields.Children.Add(input);
+                fields.Add(question.Id, () => readChoice() is { Length: > 0 } option ? option : input.Password);
+            }
+            else
+            {
+                var input = new System.Windows.Controls.TextBox { MinHeight = 28 };
+                input.TextChanged += (_, _) => UpdateAccept();
+                CodexConfirmationFields.Children.Add(input);
+                fields.Add(question.Id, () => readChoice() is { Length: > 0 } option ? option : input.Text);
+            }
+        }
+
+        AcceptCodexButton.Content = asksQuestions ? "回答を送る" : "今回だけ許可";
+        DeclineCodexButton.Content = asksQuestions ? "キャンセル" : "拒否";
+        AcceptCodexButton.Click += Accept;
+        DeclineCodexButton.Click += Decline;
+        UpdateAccept();
+        CodexConfirmation.Visibility = Visibility.Visible;
+        ShowStatus("確認の回答を待っています…");
+        try
+        {
+            return await answer.Task.WaitAsync(ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            await Dispatcher.InvokeAsync(() =>
+            {
+                AcceptCodexButton.Click -= Accept;
+                DeclineCodexButton.Click -= Decline;
+                CodexConfirmation.Visibility = Visibility.Collapsed;
+                CodexConfirmationFields.Children.Clear();
+                ShowStatus("Codexが応答中…");
+            }).Task.ConfigureAwait(false);
+        }
     }
 
     private void OpenAddMenu(object sender, RoutedEventArgs e)

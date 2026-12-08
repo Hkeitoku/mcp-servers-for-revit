@@ -24,7 +24,7 @@ internal sealed class CodexChat : IDisposable
     private static readonly Regex ConnectionQuestion = new(
         @"^(?:revit)?(?:mcp)?(?:の)?(?:(?:つないでるけど|繋いでるけど)?(?:接続)?確認(?:して(?:ください)?|でき(?:る|ますか|た)|できたか)?|接続(?:でき(?:る|ますか|た)|状況を教えて)|(?:は)?(?:使える|使えますか))[?？。!！]*$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-    private const string Instructions = "Revitパネルの会話担当です。質問には簡潔に答えてください。「今のビューは？」や「Revit MCP接続確認」はパネルの専用操作で実際の値を読み取れます。シェルやMCPでユーザーのモデル・ファイルを変更せず、マスクからの壁作成はパネルの専用操作を案内してください。";
+    private const string Instructions = "Revitパネルの会話担当です。Revitの操作には設定済みのMCPツールを使ってください。モデルを変更する際に対象や寸法が曖昧なら確認し、ツールの結果を確かめてから報告してください。";
     private readonly HashSet<string> _loaded = new(StringComparer.Ordinal);
     private readonly HashSet<string> _ephemeral = new(StringComparer.Ordinal);
     private string? _viewProbeThread;
@@ -95,9 +95,9 @@ internal sealed class CodexChat : IDisposable
         var response = await CallWithTimeoutAsync("thread/start", new
         {
             cwd = ChatShelf.WorkspacePath,
-            approvalPolicy = "never",
+            approvalPolicy = ephemeral ? "never" : "on-request",
             sandbox = "read-only",
-            developerInstructions = Instructions,
+            developerInstructions = ephemeral ? null : Instructions,
             ephemeral
         }).ConfigureAwait(false);
         var id = RequiredString(response.GetProperty("thread"), "id");
@@ -171,7 +171,7 @@ internal sealed class CodexChat : IDisposable
         var result = await CallWithTimeoutAsync("thread/fork", new
         {
             threadId,
-            approvalPolicy = "never",
+            approvalPolicy = "on-request",
             sandbox = "read-only",
             excludeTurns = true
         }).ConfigureAwait(false);
@@ -181,7 +181,8 @@ internal sealed class CodexChat : IDisposable
     }
 
     public async Task<string> ReplyAsync(string threadId, string prompt, bool sharedThread = false,
-        string? turnInstruction = null, IProgress<string>? replyProgress = null)
+        string? turnInstruction = null, IProgress<string>? replyProgress = null,
+        Func<CodexInteraction, CancellationToken, Task<object>>? interact = null)
     {
         // A desktop client may have appended turns since this panel last opened the chat.
         if (sharedThread && _loaded.Contains(threadId))
@@ -193,7 +194,7 @@ internal sealed class CodexChat : IDisposable
             {
                 threadId,
                 cwd = sharedThread ? null : ChatShelf.WorkspacePath,
-                approvalPolicy = "never",
+                approvalPolicy = "on-request",
                 sandbox = "read-only",
                 developerInstructions = sharedThread ? turnInstruction : Instructions,
                 excludeTurns = true
@@ -204,12 +205,20 @@ internal sealed class CodexChat : IDisposable
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(3));
         try
         {
+            async Task<object?> HandleRequest(string method, JsonElement parameters, CancellationToken ct)
+            {
+                if (interact is null || GetString(parameters, "threadId") != threadId)
+                    return null;
+                return CodexInteraction.Parse(method, parameters) is { } request
+                    ? await interact(request, ct).ConfigureAwait(false) : null;
+            }
+
             var buffered = new List<JsonElement>();
             var result = await CallAsync("turn/start", new
             {
                 threadId,
                 input = new[] { new { type = "text", text = prompt } }
-            }, timeout.Token, buffered).ConfigureAwait(false);
+            }, timeout.Token, buffered, HandleRequest).ConfigureAwait(false);
             string turnId = RequiredString(result.GetProperty("turn"), "id");
             var replies = new Dictionary<string, string>(StringComparer.Ordinal);
             var visibleReplies = new Dictionary<string, StringBuilder>(StringComparer.Ordinal);
@@ -228,7 +237,8 @@ internal sealed class CodexChat : IDisposable
             int index = 0;
             while (true)
             {
-                var message = index < buffered.Count ? buffered[index++] : await ReadAsync(timeout.Token).ConfigureAwait(false);
+                var message = index < buffered.Count ? buffered[index++] :
+                    await ReadAsync(timeout.Token, HandleRequest).ConfigureAwait(false);
                 if (!message.TryGetProperty("params", out var parameters) ||
                     GetString(parameters, "threadId") != threadId)
                     continue;
@@ -318,7 +328,7 @@ internal sealed class CodexChat : IDisposable
             await CallWithTimeoutAsync("initialize", new
             {
                 clientInfo = new { name = "revit_chat_panel", title = "Revit Chat Panel", version = "0.1.0" },
-                capabilities = new { optOutNotificationMethods = new[] { "item/reasoning/textDelta" } }
+                capabilities = new { experimentalApi = true, optOutNotificationMethods = new[] { "item/reasoning/textDelta" } }
             }).ConfigureAwait(false);
             await WriteAsync(new { method = "initialized", @params = new { } }, CancellationToken.None).ConfigureAwait(false);
             var account = await CallWithTimeoutAsync("account/read", new { refreshToken = false }).ConfigureAwait(false);
@@ -350,14 +360,15 @@ internal sealed class CodexChat : IDisposable
     }
 
     private async Task<JsonElement> CallAsync(string method, object parameters, CancellationToken ct,
-        List<JsonElement>? buffered = null)
+        List<JsonElement>? buffered = null,
+        Func<string, JsonElement, CancellationToken, Task<object?>>? handleRequest = null)
     {
         int id = ++_nextId;
         await WriteAsync(new { id, method, @params = parameters }, ct).ConfigureAwait(false);
 
         while (true)
         {
-            var message = await ReadAsync(ct).ConfigureAwait(false);
+            var message = await ReadAsync(ct, handleRequest).ConfigureAwait(false);
             if (message.TryGetProperty("id", out var responseId) &&
                 responseId.ValueKind == JsonValueKind.Number && responseId.GetInt32() == id)
             {
@@ -376,7 +387,8 @@ internal sealed class CodexChat : IDisposable
         }
     }
 
-    private async Task<JsonElement> ReadAsync(CancellationToken ct)
+    private async Task<JsonElement> ReadAsync(CancellationToken ct,
+        Func<string, JsonElement, CancellationToken, Task<object?>>? handleRequest = null)
     {
         var stdout = (_process ?? throw new IOException()).StandardOutput;
         while (true)
@@ -386,10 +398,15 @@ internal sealed class CodexChat : IDisposable
                 continue;
             using var document = JsonDocument.Parse(line);
             var root = document.RootElement;
-            if (root.TryGetProperty("method", out _) && root.TryGetProperty("id", out var id))
+            if (GetString(root, "method") is { } method && root.TryGetProperty("id", out var id))
             {
-                await WriteAsync(new { id, error = new { code = -32601, message = "Request is unavailable in Revit Chat Panel." } }, ct)
-                    .ConfigureAwait(false);
+                object? result = handleRequest is not null && root.TryGetProperty("params", out var parameters)
+                    ? await handleRequest(method, parameters, ct).ConfigureAwait(false) : null;
+                if (result is not null)
+                    await WriteAsync(new { id, result }, ct).ConfigureAwait(false);
+                else
+                    await WriteAsync(new { id, error = new { code = -32601, message = "Request is unavailable in Revit Chat Panel." } }, ct)
+                        .ConfigureAwait(false);
                 continue;
             }
             return root.Clone();
