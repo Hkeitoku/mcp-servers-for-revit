@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -7,6 +8,7 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using Autodesk.Revit.UI;
 using Microsoft.Win32;
 
@@ -31,6 +33,8 @@ public partial class ChatPane : Page, IDockablePaneProvider, IDisposable
     private bool _historyUnreadable;
     private bool _historySaveFailed;
     private bool _busy;
+    private readonly Stopwatch _chatElapsed = new();
+    private readonly DispatcherTimer _chatActivityTimer;
     private RevitTarget? _modelTarget;
     private bool _modelTargetSelected;
     private (string Prompt, WallHeightPreview Preview)? _pendingHeight;
@@ -40,6 +44,11 @@ public partial class ChatPane : Page, IDockablePaneProvider, IDisposable
         _requests = requests;
         _shelf = shelf ?? new ChatShelf();
         InitializeComponent();
+        _chatActivityTimer = new DispatcherTimer(DispatcherPriority.Background, Dispatcher)
+        {
+            Interval = TimeSpan.FromMilliseconds(500)
+        };
+        _chatActivityTimer.Tick += (_, _) => UpdateChatElapsed();
         ChatMark.Data = ChatIcon.Outline;
         LoadChats();
         Markup.Changed += UpdatePlanHint;
@@ -186,7 +195,8 @@ public partial class ChatPane : Page, IDockablePaneProvider, IDisposable
         bool useViewMcp = CodexChat.IsRevitMcpQuestion(prompt);
         ConflictActions.Visibility = Visibility.Collapsed;
         SetBusy(true);
-        ShowStatus(useViewMcp ? "Revit MCPでビューを確認中…" : "Codexが返信を作成中…");
+        ShowStatus("");
+        BeginChatActivity(useViewMcp ? "Revit MCPでビューを確認中…" : "Codexに接続中…");
         var userBubble = AppendMessage("あなた", prompt, user: true);
         System.Windows.Controls.TextBox? liveReply = null;
         bool receiving = false;
@@ -208,10 +218,7 @@ public partial class ChatPane : Page, IDockablePaneProvider, IDisposable
                     if (!receiving)
                         return;
                     if (liveReply is null)
-                    {
                         liveReply = AppendMessage("Codex", text);
-                        ShowStatus("Codexが応答中…");
-                    }
                     else
                     {
                         liveReply.Text = text;
@@ -225,8 +232,20 @@ public partial class ChatPane : Page, IDockablePaneProvider, IDisposable
                     else if (!Dispatcher.HasShutdownStarted)
                         Dispatcher.BeginInvoke(new Action(() => UpdatePreview(text)));
                 });
+                void UpdateActivity(string text)
+                {
+                    if (receiving)
+                        SetChatActivity(text);
+                }
+                var activity = new Progress<string>(text =>
+                {
+                    if (Dispatcher.CheckAccess())
+                        UpdateActivity(text);
+                    else if (!Dispatcher.HasShutdownStarted)
+                        Dispatcher.BeginInvoke(new Action(() => UpdateActivity(text)));
+                });
                 reply = await _codex.ReplyAsync(_activeChat.CodexId, prompt, _activeChat.Shared,
-                    replyProgress: preview, interact: ShowCodexInteractionAsync);
+                    replyProgress: preview, interact: ShowCodexInteractionAsync, activityProgress: activity);
                 receiving = false;
             }
             string author = useViewMcp ? "Revit MCP" : "Codex";
@@ -270,9 +289,43 @@ public partial class ChatPane : Page, IDockablePaneProvider, IDisposable
         }
         finally
         {
+            EndChatActivity();
             SetBusy(false);
             ShowReadyStatus();
         }
+    }
+
+    private void BeginChatActivity(string text)
+    {
+        _chatElapsed.Restart();
+        _chatActivityTimer.Start();
+        UpdateChatElapsed();
+        SetChatActivity(text);
+        ChatActivity.Visibility = Visibility.Visible;
+    }
+
+    private void SetChatActivity(string text, bool waitingForUser = false)
+    {
+        if (!_chatActivityTimer.IsEnabled ||
+            (!waitingForUser && CodexConfirmation.Visibility == Visibility.Visible))
+            return;
+        ChatActivityText.Text = text;
+        ChatActivityBar.Visibility = waitingForUser ? Visibility.Collapsed : Visibility.Visible;
+        ChatActivityBar.IsIndeterminate = !waitingForUser;
+    }
+
+    private void UpdateChatElapsed()
+    {
+        var elapsed = _chatElapsed.Elapsed;
+        ChatElapsed.Text = $"{(int)elapsed.TotalMinutes}:{elapsed.Seconds:00}";
+    }
+
+    private void EndChatActivity()
+    {
+        _chatActivityTimer.Stop();
+        _chatElapsed.Stop();
+        ChatActivityBar.IsIndeterminate = false;
+        ChatActivity.Visibility = Visibility.Collapsed;
     }
 
     private void NewChat(object sender, RoutedEventArgs e)
@@ -526,6 +579,7 @@ public partial class ChatPane : Page, IDockablePaneProvider, IDisposable
 
     public void Dispose()
     {
+        _chatActivityTimer.Stop();
         _codex.Dispose();
     }
 
@@ -650,7 +704,7 @@ public partial class ChatPane : Page, IDockablePaneProvider, IDisposable
         DeclineCodexButton.Click += Decline;
         UpdateAccept();
         CodexConfirmation.Visibility = Visibility.Visible;
-        ShowStatus("確認の回答を待っています…");
+        SetChatActivity("確認の回答を待っています…", waitingForUser: true);
         try
         {
             return await answer.Task.WaitAsync(ct).ConfigureAwait(false);
@@ -665,7 +719,7 @@ public partial class ChatPane : Page, IDockablePaneProvider, IDisposable
                 CodexConfirmationFields.Children.Clear();
                 CodexAccessPanel.Visibility = Visibility.Collapsed;
                 CodexAccessSelector.ItemsSource = null;
-                ShowStatus("Codexが応答中…");
+                SetChatActivity("Codexの処理を再開中…");
             }).Task.ConfigureAwait(false);
         }
     }

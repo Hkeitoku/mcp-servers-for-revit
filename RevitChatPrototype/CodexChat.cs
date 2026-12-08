@@ -182,7 +182,8 @@ internal sealed class CodexChat : IDisposable
 
     public async Task<string> ReplyAsync(string threadId, string prompt, bool sharedThread = false,
         string? turnInstruction = null, IProgress<string>? replyProgress = null,
-        Func<CodexInteraction, CancellationToken, Task<object>>? interact = null)
+        Func<CodexInteraction, CancellationToken, Task<object>>? interact = null,
+        IProgress<string>? activityProgress = null)
     {
         // A desktop client may have appended turns since this panel last opened the chat.
         if (sharedThread && _loaded.Contains(threadId))
@@ -222,6 +223,18 @@ internal sealed class CodexChat : IDisposable
             string turnId = RequiredString(result.GetProperty("turn"), "id");
             var replies = new Dictionary<string, string>(StringComparer.Ordinal);
             var visibleReplies = new Dictionary<string, StringBuilder>(StringComparer.Ordinal);
+            var runningTools = new Dictionary<string, string>(StringComparer.Ordinal);
+            string? lastActivity = null;
+            void PublishActivity(string status)
+            {
+                string activity = runningTools.Count > 0 ? runningTools.Values.Last() : status;
+                if (activity == lastActivity)
+                    return;
+                lastActivity = activity;
+                activityProgress?.Report(activity);
+            }
+            PublishActivity("Codexが応答を準備中…");
+
             long lastProgress = 0;
             void PublishPreview(bool force = false)
             {
@@ -245,6 +258,16 @@ internal sealed class CodexChat : IDisposable
 
                 switch (GetString(message, "method"))
                 {
+                    case "item/started" when GetString(parameters, "turnId") == turnId:
+                        if (parameters.TryGetProperty("item", out var started) &&
+                            GetString(started, "id") is { } startedId &&
+                            DescribeRunningTool(started) is { } label)
+                        {
+                            runningTools[startedId] = label;
+                            PublishActivity("Codexが応答を準備中…");
+                        }
+                        break;
+
                     case "item/agentMessage/delta" when replyProgress is not null &&
                         GetString(parameters, "turnId") == turnId &&
                         GetString(parameters, "itemId") is { } itemId &&
@@ -252,18 +275,23 @@ internal sealed class CodexChat : IDisposable
                         if (!visibleReplies.TryGetValue(itemId, out var builder))
                             visibleReplies[itemId] = builder = new StringBuilder();
                         builder.Append(delta);
+                        PublishActivity("Codexの返信を受信中…");
                         PublishPreview();
                         break;
 
                     case "item/completed" when GetString(parameters, "turnId") == turnId:
-                        if (parameters.TryGetProperty("item", out var item) &&
-                            GetString(item, "type") == "agentMessage" && GetString(item, "id") is { } id &&
+                        if (!parameters.TryGetProperty("item", out var item) ||
+                            GetString(item, "id") is not { } completedId)
+                            break;
+                        if (runningTools.Remove(completedId))
+                            PublishActivity("Codexが応答を準備中…");
+                        if (GetString(item, "type") == "agentMessage" &&
                             GetString(item, "text") is { Length: > 0 } text)
                         {
                             AddReply(item, replies);
                             if (replyProgress is not null)
                             {
-                                visibleReplies[id] = new StringBuilder(text);
+                                visibleReplies[completedId] = new StringBuilder(text);
                                 PublishPreview(force: true);
                             }
                         }
@@ -382,7 +410,7 @@ internal sealed class CodexChat : IDisposable
                 return message.GetProperty("result");
             }
 
-            if (buffered is not null && GetString(message, "method") is "item/completed" or "turn/completed" or "item/agentMessage/delta")
+            if (buffered is not null && GetString(message, "method") is "item/started" or "item/completed" or "turn/completed" or "item/agentMessage/delta")
                 buffered.Add(message);
         }
     }
@@ -426,6 +454,17 @@ internal sealed class CodexChat : IDisposable
             GetString(item, "text") is { Length: > 0 } text)
             replies[id] = text;
     }
+
+    private static string? DescribeRunningTool(JsonElement item) => GetString(item, "type") switch
+    {
+        "mcpToolCall" when GetString(item, "server")?.StartsWith("revit", StringComparison.OrdinalIgnoreCase) == true
+            => "Revit MCPを実行中…",
+        "mcpToolCall" or "dynamicToolCall" => "Codexがツールを実行中…",
+        "commandExecution" => "Codexがコマンドを実行中…",
+        "webSearch" => "Codexがウェブを検索中…",
+        "fileChange" => "Codexがファイルを更新中…",
+        _ => null
+    };
 
     private static string ReadError(JsonElement turn) =>
         turn.TryGetProperty("error", out var error) ? GetString(error, "message") ?? "" : "";

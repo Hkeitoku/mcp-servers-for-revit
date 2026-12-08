@@ -2,7 +2,7 @@
 <RevitAddIns>
   <AddIn Type="Application">
     <Name>Revit チャット (試作)</Name>
-    <Assembly>RevitChatPrototype\AccessScope\RevitChatPrototype.dll</Assembly>
+    <Assembly>RevitChatPrototype\ActivityStatus\RevitChatPrototype.dll</Assembly>
     <AddInId>E73E00A2-E589-4163-9378-EB3D58C56C41</AddInId>
     <FullClassName>RevitChatPrototype.ChatApplication</FullClassName>
     <VendorId>REVC</VendorId>
