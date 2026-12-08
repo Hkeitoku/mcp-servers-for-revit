@@ -242,16 +242,27 @@
                        Foreground="{StaticResource Muted}" FontSize="12"/>
             <Border x:Name="ChatActivity" Visibility="Collapsed" CornerRadius="8" Background="#E7F2ED"
                     Padding="8,6" Margin="0,0,0,5">
-                <StackPanel>
-                    <DockPanel>
-                        <TextBlock x:Name="ChatElapsed" DockPanel.Dock="Right" Margin="8,0,0,0"
-                                   Foreground="{StaticResource Muted}" FontSize="12" ToolTip="送信からの経過時間"/>
-                        <TextBlock x:Name="ChatActivityText" TextWrapping="Wrap" FontSize="13" FontWeight="SemiBold"
-                                   AutomationProperties.LiveSetting="Polite"/>
-                    </DockPanel>
-                    <ProgressBar x:Name="ChatActivityBar" Height="3" Margin="0,5,0,0" IsIndeterminate="True"
-                                 Foreground="{StaticResource Accent}" Background="#D3E8DE" BorderThickness="0"/>
-                </StackPanel>
+                <DockPanel>
+                    <TextBlock x:Name="ChatElapsed" DockPanel.Dock="Right" Margin="8,0,0,0"
+                               VerticalAlignment="Center" Foreground="{StaticResource Muted}" FontSize="12"
+                               ToolTip="送信からの経過時間"/>
+                    <StackPanel x:Name="ChatActivityDots" DockPanel.Dock="Left" Orientation="Horizontal"
+                                VerticalAlignment="Center" Margin="0,3,8,0" IsHitTestVisible="False">
+                        <StackPanel.Resources>
+                            <Style TargetType="Ellipse">
+                                <Setter Property="Width" Value="5"/>
+                                <Setter Property="Height" Value="5"/>
+                                <Setter Property="Fill" Value="{StaticResource Accent}"/>
+                                <Setter Property="Margin" Value="0,0,3,0"/>
+                            </Style>
+                        </StackPanel.Resources>
+                        <Ellipse><Ellipse.RenderTransform><TranslateTransform x:Name="ActivityDotFirst"/></Ellipse.RenderTransform></Ellipse>
+                        <Ellipse><Ellipse.RenderTransform><TranslateTransform x:Name="ActivityDotSecond"/></Ellipse.RenderTransform></Ellipse>
+                        <Ellipse><Ellipse.RenderTransform><TranslateTransform x:Name="ActivityDotThird"/></Ellipse.RenderTransform></Ellipse>
+                    </StackPanel>
+                    <TextBlock x:Name="ChatActivityText" VerticalAlignment="Center" TextWrapping="Wrap" FontSize="13"
+                               FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite"/>
+                </DockPanel>
             </Border>
             <Border x:Name="CodexConfirmation" Visibility="Collapsed" CornerRadius="9" Padding="8"
                     Background="#EDF5EF" BorderBrush="{StaticResource Line}" BorderThickness="1" Margin="0,0,0,5">

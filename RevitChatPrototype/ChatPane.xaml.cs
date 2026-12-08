@@ -7,6 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Autodesk.Revit.UI;
@@ -35,6 +36,7 @@ public partial class ChatPane : Page, IDockablePaneProvider, IDisposable
     private bool _busy;
     private readonly Stopwatch _chatElapsed = new();
     private readonly DispatcherTimer _chatActivityTimer;
+    private bool _chatDotsAnimating;
     private RevitTarget? _modelTarget;
     private bool _modelTargetSelected;
     private (string Prompt, WallHeightPreview Preview)? _pendingHeight;
@@ -310,8 +312,37 @@ public partial class ChatPane : Page, IDockablePaneProvider, IDisposable
             (!waitingForUser && CodexConfirmation.Visibility == Visibility.Visible))
             return;
         ChatActivityText.Text = text;
-        ChatActivityBar.Visibility = waitingForUser ? Visibility.Collapsed : Visibility.Visible;
-        ChatActivityBar.IsIndeterminate = !waitingForUser;
+        ChatActivityDots.Opacity = waitingForUser ? 0.45 : 1;
+        AnimateChatDots(!waitingForUser && SystemParameters.ClientAreaAnimation);
+    }
+
+    private void AnimateChatDots(bool animate)
+    {
+        if (_chatDotsAnimating == animate)
+            return;
+        _chatDotsAnimating = animate;
+
+        TranslateTransform[] dots = [ActivityDotFirst, ActivityDotSecond, ActivityDotThird];
+        for (int index = 0; index < dots.Length; index++)
+        {
+            var dot = dots[index];
+            if (!animate)
+            {
+                dot.BeginAnimation(TranslateTransform.YProperty, null);
+                continue;
+            }
+            var bounce = new DoubleAnimationUsingKeyFrames
+            {
+                BeginTime = TimeSpan.FromMilliseconds(index * 125),
+                Duration = TimeSpan.FromMilliseconds(960),
+                RepeatBehavior = RepeatBehavior.Forever
+            };
+            bounce.KeyFrames.Add(new LinearDoubleKeyFrame(0, TimeSpan.Zero));
+            bounce.KeyFrames.Add(new SplineDoubleKeyFrame(-4, TimeSpan.FromMilliseconds(165)));
+            bounce.KeyFrames.Add(new SplineDoubleKeyFrame(0, TimeSpan.FromMilliseconds(370)));
+            bounce.KeyFrames.Add(new LinearDoubleKeyFrame(0, TimeSpan.FromMilliseconds(960)));
+            dot.BeginAnimation(TranslateTransform.YProperty, bounce);
+        }
     }
 
     private void UpdateChatElapsed()
@@ -324,7 +355,7 @@ public partial class ChatPane : Page, IDockablePaneProvider, IDisposable
     {
         _chatActivityTimer.Stop();
         _chatElapsed.Stop();
-        ChatActivityBar.IsIndeterminate = false;
+        AnimateChatDots(false);
         ChatActivity.Visibility = Visibility.Collapsed;
     }
 
@@ -579,7 +610,7 @@ public partial class ChatPane : Page, IDockablePaneProvider, IDisposable
 
     public void Dispose()
     {
-        _chatActivityTimer.Stop();
+        EndChatActivity();
         _codex.Dispose();
     }
 
