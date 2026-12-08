@@ -1,0 +1,438 @@
+<Page x:Class="RevitChatPrototype.ChatPane"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:local="clr-namespace:RevitChatPrototype"
+      Background="#F8FAF9" Foreground="#172622"
+      FontFamily="Segoe UI, Yu Gothic UI" FontSize="14" UseLayoutRounding="True"
+      AllowDrop="True" PreviewDragOver="ImageDragOver" PreviewDragLeave="ImageDragLeave" PreviewDrop="ImageDrop">
+    <Page.Resources>
+        <SolidColorBrush x:Key="Line" Color="#D8E4DF"/>
+        <SolidColorBrush x:Key="Muted" Color="#526760"/>
+        <SolidColorBrush x:Key="Accent" Color="#18685E"/>
+        <Style x:Key="Action" TargetType="Button">
+            <Setter Property="Foreground" Value="#182433"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="10,5"/>
+            <Setter Property="MinHeight" Value="30"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Frame" CornerRadius="9" Padding="{TemplateBinding Padding}"
+                                Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              RecognizesAccessKey="True"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Frame" Property="Opacity" Value="0.82"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Frame" Property="Opacity" Value="0.68"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Frame" Property="Opacity" Value="0.48"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Frame" Property="BorderBrush" Value="#2680DC"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource Action}">
+            <Setter Property="Background" Value="{StaticResource Accent}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Accent}"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style x:Key="ToolbarAction" TargetType="Button" BasedOn="{StaticResource Action}">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="Padding" Value="6,2"/>
+            <Setter Property="Width" Value="31"/>
+            <Setter Property="MinHeight" Value="30"/>
+            <Setter Property="FontSize" Value="17"/>
+            <Setter Property="Foreground" Value="{StaticResource Accent}"/>
+        </Style>
+        <Style x:Key="ChatTitleSelector" TargetType="ComboBox">
+            <Setter Property="MinHeight" Value="30"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid x:Name="TitleRoot">
+                            <ToggleButton IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                                          Focusable="False">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border x:Name="TitleFrame" Background="Transparent" CornerRadius="7"/>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="TitleFrame" Property="Background" Value="#EDF2EF"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <DockPanel Margin="5,0" LastChildFill="True" IsHitTestVisible="False">
+                                <TextBlock DockPanel.Dock="Right" Text="⌄" VerticalAlignment="Center" Margin="5,0,0,0"
+                                           Foreground="{StaticResource Muted}"/>
+                                <ContentPresenter Content="{TemplateBinding SelectionBoxItem}"
+                                                  ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                                  VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <Popup x:Name="PART_Popup" AllowsTransparency="True" Placement="Bottom"
+                                   IsOpen="{TemplateBinding IsDropDownOpen}" Focusable="False">
+                                <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1"
+                                        CornerRadius="8" Padding="4" MinWidth="{Binding ActualWidth, ElementName=TitleRoot}">
+                                    <ScrollViewer MaxHeight="300" HorizontalScrollBarVisibility="Disabled">
+                                        <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Entry" TargetType="TextBox">
+            <Setter Property="Padding" Value="7,4"/>
+            <Setter Property="MinHeight" Value="30"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="ComposerEntry" TargetType="TextBox" BasedOn="{StaticResource Entry}">
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Padding" Value="6,7"/>
+            <Setter Property="CaretBrush" Value="{StaticResource Accent}"/>
+        </Style>
+        <Style x:Key="MarkupTool" TargetType="RadioButton">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+            <Setter Property="MinHeight" Value="28"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="ToolTile" CornerRadius="6" Padding="3,4" Margin="1"
+                                Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ToolTile" Property="Background" Value="#E5ECE8"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="ToolTile" Property="Background" Value="White"/>
+                                <Setter TargetName="ToolTile" Property="BorderBrush" Value="{StaticResource Line}"/>
+                                <Setter Property="Foreground" Value="{StaticResource Accent}"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="ToolTile" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="ToolTile" Property="Opacity" Value="0.5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Page.Resources>
+
+    <Grid Margin="11,10">
+        <Grid.RowDefinitions>
+            <RowDefinition/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition/>
+                        <RowDefinition x:Name="InlineImageRow" Height="0" MaxHeight="360"/>
+                    </Grid.RowDefinitions>
+                    <Border Margin="0,0,0,6" Padding="0,0,0,4" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
+                        <DockPanel>
+                            <Button x:Name="NewChatButton" DockPanel.Dock="Right" Style="{StaticResource ToolbarAction}"
+                                    Click="NewChat" Content="＋" ToolTip="新しいチャット" AutomationProperties.Name="新しいチャット"/>
+                            <Button x:Name="HistoryButton" DockPanel.Dock="Right" Style="{StaticResource ToolbarAction}"
+                                    Click="OpenPicker" Content="◷" ToolTip="プロジェクト別の履歴" AutomationProperties.Name="プロジェクト別の履歴"/>
+                            <ComboBox x:Name="ChatSelector" Margin="0,0,4,0" Style="{StaticResource ChatTitleSelector}"
+                                      SelectionChanged="SelectChat" AutomationProperties.Name="チャット切り替え">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}"/>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </DockPanel>
+                    </Border>
+                    <Grid Grid.Row="1">
+                        <ScrollViewer x:Name="Transcript" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="0,7,3,2">
+                                <Button x:Name="OlderHistoryButton" Visibility="Collapsed" HorizontalAlignment="Center"
+                                        Style="{StaticResource Action}" Content="前のメッセージ" Click="OlderHistory" Margin="0,0,0,6"/>
+                                <StackPanel x:Name="Messages"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                        <StackPanel x:Name="EmptyConversation" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                    MaxWidth="235" Margin="10,10,10,44" IsHitTestVisible="False">
+                            <Border Width="52" Height="52" CornerRadius="14" Background="#E6F0EB" HorizontalAlignment="Center">
+                                <Path x:Name="ChatMark" Width="32" Height="32" Stretch="Uniform" StrokeThickness="1.8"
+                                      Stroke="{StaticResource Accent}" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                      StrokeLineJoin="Round"/>
+                            </Border>
+                            <TextBlock Text="Revit チャット" Margin="0,10,0,4" FontSize="20" FontWeight="SemiBold"
+                                       TextAlignment="Center"/>
+                            <TextBlock Text="図面をドロップするか、メッセージを入力" TextWrapping="Wrap" TextAlignment="Center"
+                                       Foreground="{StaticResource Muted}" FontSize="12"/>
+                        </StackPanel>
+                    </Grid>
+                <Grid x:Name="PlanTools" Grid.Row="2" Margin="0,7,0,0" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Border Padding="0,0,0,5">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource Action}"
+                                    Click="CollapseAttachment" Content="縮小" ToolTip="画像を縮小表示"/>
+                            <TextBlock x:Name="PlanFile" FontWeight="SemiBold" VerticalAlignment="Center"
+                                       Margin="0,0,7,0" TextTrimming="CharacterEllipsis"/>
+                        </DockPanel>
+                    </Border>
+
+                    <DockPanel Grid.Row="1" Margin="0,0,0,5">
+                        <Button x:Name="RemoveMarkButton" DockPanel.Dock="Right" IsEnabled="False" Margin="6,0,0,0"
+                                Style="{StaticResource Action}" Click="RemoveSelectedMark" Content="消去"
+                                ToolTip="選んだ印を画像から消す"/>
+                        <Border CornerRadius="8" Background="#EDF2EF" Padding="2">
+                            <UniformGrid Rows="1">
+                                <RadioButton x:Name="RectangleTool" IsChecked="True" Style="{StaticResource MarkupTool}"
+                                             Checked="SetDrawingMode" Content="矩形" ToolTip="囲みたい範囲をドラッグ"/>
+                                <RadioButton x:Name="PointTool" Style="{StaticResource MarkupTool}"
+                                             Checked="SetDrawingMode" Content="点" ToolTip="示したい位置をクリック"/>
+                                <RadioButton x:Name="ArrowTool" Style="{StaticResource MarkupTool}"
+                                             Checked="SetDrawingMode" Content="矢印" ToolTip="始点から先端へドラッグ"/>
+                            </UniformGrid>
+                        </Border>
+                    </DockPanel>
+
+                    <Border Grid.Row="2" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="10"
+                            Background="#EAF0ED" ClipToBounds="True">
+                        <local:PlanMarkup x:Name="Markup" AutomationProperties.Name="図面画像の描画領域"/>
+                    </Border>
+
+                    <TextBlock x:Name="PlanHint" Grid.Row="3" Margin="0,6,0,0"
+                               Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap"/>
+                </Grid>
+                </Grid>
+
+        <StackPanel Grid.Row="1">
+            <TextBlock x:Name="Status" TextWrapping="Wrap" Margin="1,4,1,4"
+                       Foreground="{StaticResource Muted}" FontSize="12"/>
+            <Border x:Name="ChangePreview" Visibility="Collapsed" CornerRadius="9" Padding="8"
+                    Background="#EDF5EF" BorderBrush="{StaticResource Line}" BorderThickness="1" Margin="0,0,0,5">
+                <StackPanel>
+                    <TextBlock x:Name="ChangeSummary" TextWrapping="Wrap" Margin="0,0,0,5"/>
+                    <WrapPanel HorizontalAlignment="Right">
+                        <Button x:Name="CancelHeightButton" Style="{StaticResource Action}" Click="CancelHeight" Content="キャンセル" Margin="0,0,5,0"/>
+                        <Button x:Name="ApplyHeightButton" Style="{StaticResource Primary}" Click="ApplyHeight" Content="高さを変更"/>
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+            <WrapPanel x:Name="ConflictActions" Visibility="Collapsed" Margin="0,0,0,5">
+                <Button Style="{StaticResource Action}" Click="OpenInDesktop" Content="Codexで開く"/>
+                <Button Style="{StaticResource Action}" Click="ForkInRevit" Margin="5,0,0,0"
+                        Content="履歴を複製" ToolTip="元の会話を残し、コピーをRevitで続ける"/>
+            </WrapPanel>
+        </StackPanel>
+        <StackPanel Grid.Row="2" Margin="0,3,0,0">
+            <Button x:Name="ViewSuggestion" Style="{StaticResource Action}" HorizontalAlignment="Right"
+                    Margin="0,0,0,6" FontSize="12" Click="AskCurrentView" Content="今のビューは？"/>
+            <Button x:Name="AttachmentButton" Style="{StaticResource Action}" HorizontalAlignment="Left" Padding="4"
+                    MaxWidth="{Binding ActualWidth, ElementName=Composer}" Margin="0,0,0,5"
+                    Visibility="Collapsed" Click="OpenAttachment" ToolTip="画像を開いて印を付ける"
+                    AutomationProperties.Name="添付画像を開く">
+                <StackPanel Orientation="Horizontal" MaxWidth="220">
+                    <Image x:Name="AttachmentPreview" Width="76" Height="57" Stretch="Uniform"/>
+                    <TextBlock x:Name="AttachmentName" Margin="7,0,0,0" MaxWidth="125"
+                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+            </Button>
+            <Border x:Name="TargetStrip" Visibility="Collapsed" Margin="0,0,0,5" Padding="1,0">
+                <StackPanel>
+                    <Border x:Name="ActiveTargetCard" CornerRadius="8" Background="#EDF2EF" Padding="7,3"
+                            Margin="0,0,0,2" Visibility="Collapsed">
+                        <DockPanel>
+                            <Button x:Name="ClearTargetButton" DockPanel.Dock="Right" Style="{StaticResource Action}"
+                                    Padding="6,0" MinHeight="22" Click="ClearTarget" Content="×"
+                                    ToolTip="選択を解除" AutomationProperties.Name="選択を解除"/>
+                            <TextBlock x:Name="TargetSummary" FontSize="12" TextTrimming="CharacterEllipsis"
+                                       Margin="0,0,6,0" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"
+                                       VerticalAlignment="Center" Foreground="{StaticResource Muted}"/>
+                        </DockPanel>
+                    </Border>
+                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                        <ItemsControl x:Name="TargetChips">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Tag="{Binding Id}" Click="SelectTarget" Content="{Binding Label}" Margin="0,2,5,2">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource Action}">
+                                                <Setter Property="Padding" Value="8,2"/>
+                                                <Setter Property="MinHeight" Value="25"/>
+                                                <Setter Property="FontSize" Value="12"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Selected}" Value="True">
+                                                        <Setter Property="Background" Value="#E7F3EE"/>
+                                                        <Setter Property="BorderBrush" Value="{StaticResource Accent}"/>
+                                                        <Setter Property="Foreground" Value="{StaticResource Accent}"/>
+                                                        <Setter Property="FontWeight" Value="SemiBold"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </StackPanel>
+            </Border>
+        <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1"
+                CornerRadius="17" Padding="4">
+        <Grid x:Name="Composer">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Button x:Name="AddAttachmentButton" Grid.Row="1" FontSize="20" Width="30" Height="30" Padding="0"
+                    BorderThickness="0" Background="#EBF3EF"
+                    Style="{StaticResource Action}" VerticalAlignment="Bottom" Click="OpenAddMenu" Content="+"
+                    AutomationProperties.Name="対象を追加" ToolTip="図面や選択部材を追加">
+                <Button.ContextMenu>
+                    <ContextMenu Placement="Top">
+                        <MenuItem Header="図面画像を添付" Click="LoadPlan"/>
+                        <MenuItem Header="Revitの選択部材を追加" Click="CaptureModelTarget"/>
+                    </ContextMenu>
+                </Button.ContextMenu>
+            </Button>
+            <TextBox x:Name="Input" Grid.ColumnSpan="3" AutomationProperties.Name="メッセージ" Style="{StaticResource ComposerEntry}"
+                     MinHeight="34" VerticalContentAlignment="Top" MaxLength="4000" AcceptsReturn="True"
+                     TextWrapping="Wrap" MaxHeight="120" VerticalScrollBarVisibility="Auto"
+                     TextChanged="InputChanged" PreviewKeyDown="InputKeyDown"/>
+            <TextBlock x:Name="Placeholder" Grid.ColumnSpan="3" Margin="6,8,4,0" IsHitTestVisible="False"
+                       Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Text, ElementName=Input}" Value="">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+            <Button x:Name="SendButton" Grid.Row="1" Grid.Column="2" Width="30" Height="30" Padding="0" FontSize="18"
+                    VerticalAlignment="Bottom" Style="{StaticResource Primary}" Click="Send" Content="↑"
+                    ToolTip="送信" AutomationProperties.Name="送信"/>
+        </Grid>
+        </Border>
+        </StackPanel>
+        <Border x:Name="ExistingChatPicker" Grid.RowSpan="3" Visibility="Collapsed" Background="#F8FAF9"
+                BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="6" Padding="8">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <DockPanel Margin="0,0,0,6">
+                    <Button x:Name="ClosePickerButton" Style="{StaticResource Action}" DockPanel.Dock="Left"
+                            Click="ClosePicker" Content="戻る" Margin="0,0,7,0"/>
+                    <TextBlock Text="既存のCodexチャット" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                </DockPanel>
+                <Grid Grid.Row="1" Margin="0,0,0,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="ChatSearch" Style="{StaticResource Entry}" KeyDown="ChatSearchKeyDown"
+                             AutomationProperties.Name="チャットのタイトル検索"/>
+                    <Button x:Name="SearchChatButton" Grid.Column="1" Style="{StaticResource Action}"
+                            Margin="6,0,0,0" Click="SearchChats" Content="検索"/>
+                </Grid>
+                <ListBox x:Name="ExistingChatList" Grid.Row="2" SelectionChanged="SelectExistingChat"
+                         MouseDoubleClick="OpenExistingChat" BorderBrush="{StaticResource Line}"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.GroupStyle>
+                        <GroupStyle>
+                            <GroupStyle.ContainerStyle>
+                                <Style TargetType="GroupItem">
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="GroupItem">
+                                                <Expander IsExpanded="True" Margin="4,3,4,2">
+                                                    <Expander.Header>
+                                                        <TextBlock Text="{Binding Items[0].ProjectName}" FontWeight="SemiBold"
+                                                                   Foreground="{StaticResource Accent}" TextTrimming="CharacterEllipsis"/>
+                                                    </Expander.Header>
+                                                    <ItemsPresenter/>
+                                                </Expander>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </GroupStyle.ContainerStyle>
+                        </GroupStyle>
+                    </ListBox.GroupStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"
+                                       ToolTip="{Binding Title}" Padding="3,5"/>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock x:Name="PickerStatus" Grid.Row="3" Margin="0,6,0,4" TextWrapping="Wrap"
+                           Foreground="{StaticResource Muted}"/>
+                <DockPanel Grid.Row="4">
+                    <Button x:Name="OpenExistingButton" Style="{StaticResource Primary}" DockPanel.Dock="Right"
+                            IsEnabled="False" Content="開く" Click="OpenExistingChat"/>
+                    <Button x:Name="MoreChatsButton" Style="{StaticResource Action}" HorizontalAlignment="Left"
+                            Content="さらに表示" IsEnabled="False" Click="MoreChats"/>
+                </DockPanel>
+            </Grid>
+        </Border>
+        <Grid x:Name="DropOverlay" Grid.RowSpan="3" Visibility="Collapsed" IsHitTestVisible="False">
+            <Rectangle RadiusX="12" RadiusY="12" Fill="#E8F3EF" Stroke="{StaticResource Accent}"
+                       StrokeThickness="1.5" StrokeDashArray="4 3"/>
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                <TextBlock Text="画像をドロップ" FontWeight="SemiBold" Foreground="{StaticResource Accent}"
+                           HorizontalAlignment="Center"/>
+                <TextBlock Text="PNG・JPEG" FontSize="12" Foreground="{StaticResource Muted}"
+                           HorizontalAlignment="Center" Margin="0,3,0,0"/>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Page>
