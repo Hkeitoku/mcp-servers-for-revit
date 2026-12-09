@@ -403,6 +403,19 @@
                     </ContextMenu>
                 </Button.ContextMenu>
             </Button>
+            <Button x:Name="AccessButton" Grid.Row="1" Grid.Column="1" Style="{StaticResource Action}"
+                    Padding="7,2" FontSize="12" Margin="4,0,4,0" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                    Content="通常アクセス ⌄" Click="OpenAccessMenu" AutomationProperties.Name="このチャットのアクセス設定"
+                    ToolTip="このチャットでのRevit MCPの承認方法">
+                <Button.ContextMenu>
+                    <ContextMenu Placement="Top">
+                        <MenuItem x:Name="DefaultAccessOption" IsCheckable="True" Header="通常アクセス" Click="SelectRevitMcpAccess"
+                                  ToolTip="Codexに設定済みの承認ルールを使います"/>
+                        <MenuItem x:Name="AutomaticAccessOption" IsCheckable="True" Header="Revit MCPを自動許可" Click="SelectRevitMcpAccess"
+                                  ToolTip="このチャットでは、モデルを作成・変更できるツールも含めてRevit MCPを既定で許可します"/>
+                    </ContextMenu>
+                </Button.ContextMenu>
+            </Button>
             <TextBox x:Name="Input" Grid.ColumnSpan="3" AutomationProperties.Name="メッセージ" Style="{StaticResource ComposerEntry}"
                      MinHeight="34" VerticalContentAlignment="Top" MaxLength="4000" AcceptsReturn="True"
                      TextWrapping="Wrap" MaxHeight="120" VerticalScrollBarVisibility="Auto"

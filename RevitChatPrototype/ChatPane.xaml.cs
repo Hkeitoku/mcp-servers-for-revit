@@ -223,6 +223,7 @@ public partial class ChatPane : Page, IDockablePaneProvider, IDisposable
             }
             else
             {
+                await _codex.SetRevitMcpAccessAsync(_activeChat.AutoApproveRevitMcp);
                 if (_activeChat.CodexId is null)
                     _activeChat.CodexId = await _codex.StartAsync();
                 receiving = true;
@@ -608,6 +609,7 @@ public partial class ChatPane : Page, IDockablePaneProvider, IDisposable
 
     private void RenderHistory()
     {
+        RefreshAccessMenu();
         Messages.Children.Clear();
         bool showShared = _activeChat.Shared && _activeChat.CodexId == _loadedSharedId;
         OlderHistoryButton.Visibility = showShared && _historyCursor is not null ? Visibility.Visible : Visibility.Collapsed;
@@ -675,7 +677,7 @@ public partial class ChatPane : Page, IDockablePaneProvider, IDisposable
         MoreChatsButton.IsEnabled = !busy && _pickerCursor is not null;
         OpenExistingButton.IsEnabled = !busy && ExistingChatList.SelectedItem is CodexThreadSummary;
         PlanTools.IsEnabled = !locked;
-        AddAttachmentButton.IsEnabled = AttachmentButton.IsEnabled = !locked;
+        AddAttachmentButton.IsEnabled = AttachmentButton.IsEnabled = AccessButton.IsEnabled = !locked;
         ApplyHeightButton.IsEnabled = CancelHeightButton.IsEnabled = !busy;
         Input.IsReadOnly = _pendingHeight is not null;
         RefreshComposer();
@@ -844,6 +846,32 @@ public partial class ChatPane : Page, IDockablePaneProvider, IDisposable
         var menu = AddAttachmentButton.ContextMenu;
         menu.PlacementTarget = AddAttachmentButton;
         menu.IsOpen = true;
+    }
+
+    private void OpenAccessMenu(object sender, RoutedEventArgs e)
+    {
+        RefreshAccessMenu();
+        var menu = AccessButton.ContextMenu;
+        menu.PlacementTarget = AccessButton;
+        menu.IsOpen = true;
+    }
+
+    private void SelectRevitMcpAccess(object sender, RoutedEventArgs e)
+    {
+        if (_busy || _pendingHeight is not null)
+            return;
+        _activeChat.AutoApproveRevitMcp = ReferenceEquals(sender, AutomaticAccessOption);
+        RefreshAccessMenu();
+        SaveChats();
+        ShowReadyStatus();
+    }
+
+    private void RefreshAccessMenu()
+    {
+        bool autoApprove = _activeChat.AutoApproveRevitMcp;
+        AccessButton.Content = autoApprove ? "Revit MCP 自動許可 ⌄" : "通常アクセス ⌄";
+        DefaultAccessOption.IsChecked = !autoApprove;
+        AutomaticAccessOption.IsChecked = autoApprove;
     }
 
     private async void CaptureModelTarget(object sender, RoutedEventArgs e)

@@ -17,6 +17,7 @@ internal sealed record CodexPage<T>(IReadOnlyList<T> Items, string? NextCursor);
 
 internal sealed class CodexChat : IDisposable
 {
+    private const string RevitMcpServer = "revitMcpPhase5";
     private static readonly UTF8Encoding Utf8 = new(false);
     private static readonly Regex CurrentViewQuestion = new(
         @"^(?:revit(?:で|の)?)?(?:(?:今|いま|現在|アクティブ)(?:の)?(?:開いている|表示中の)?|開いている|表示中(?:の)?)(?:ビュー|view)(?:名|の名前)?(?:って|を|は|が)?(?:どれ|何|なに|教えて|表示して|何ですか|どれですか|教えてください|確認したい)?[?？!！。]*$",
@@ -32,6 +33,16 @@ internal sealed class CodexChat : IDisposable
     private Process? _process;
     private int _nextId;
     private bool _disposed;
+    private bool _autoApproveRevitMcp;
+
+    public async Task SetRevitMcpAccessAsync(bool autoApprove)
+    {
+        if (_autoApproveRevitMcp == autoApprove)
+            return;
+
+        await ReleaseSharedWriterAsync().ConfigureAwait(false);
+        _autoApproveRevitMcp = autoApprove;
+    }
 
     public static bool IsCurrentViewQuestion(string prompt) =>
         CurrentViewQuestion.IsMatch(Regex.Replace(prompt, @"\s+", ""));
@@ -50,7 +61,7 @@ internal sealed class CodexChat : IDisposable
         var reply = await CallWithTimeoutAsync("mcpServer/tool/call", new
         {
             threadId = _viewProbeThread,
-            server = "revitMcpPhase5",
+            server = RevitMcpServer,
             tool = "get_current_view_info",
             arguments = new { }
         }).ConfigureAwait(false);
@@ -383,6 +394,11 @@ internal sealed class CodexChat : IDisposable
             start.ArgumentList.Add("app-server");
             start.ArgumentList.Add("--listen");
             start.ArgumentList.Add("stdio://");
+            if (_autoApproveRevitMcp)
+            {
+                start.ArgumentList.Add("-c");
+                start.ArgumentList.Add($"mcp_servers.{RevitMcpServer}.default_tools_approval_mode=\"approve\"");
+            }
             var process = Process.Start(start) ?? throw new ChatException("Codex App Serverを起動できませんでした。");
             _process = process;
             // Drain diagnostics so a full stderr pipe cannot block protocol output.

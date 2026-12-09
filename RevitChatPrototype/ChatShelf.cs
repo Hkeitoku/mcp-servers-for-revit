@@ -11,6 +11,7 @@ internal sealed class PanelChat
     public string Key { get; init; } = Guid.NewGuid().ToString("N");
     public string? CodexId { get; set; }
     public bool Shared { get; set; }
+    public bool AutoApproveRevitMcp { get; set; }
     public string Title { get; set; } = "新しいチャット";
     public List<DisplayMessage> Messages { get; init; } = [];
 }
