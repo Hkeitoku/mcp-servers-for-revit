@@ -127,6 +127,11 @@ public partial class ApprovalDockablePaneView : UserControl, IComponentConnector
         }
     }
 
+    private void ExportHistoryLink_Click(object sender, MouseButtonEventArgs e)
+    {
+        ExportHistory_Click(sender, e);
+    }
+
     private async void ScriptCodeInput_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key != Key.Enter || Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)) return;
