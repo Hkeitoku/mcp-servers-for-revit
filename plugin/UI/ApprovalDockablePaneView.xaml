@@ -25,10 +25,11 @@
         </DockPanel>
       </Border>
 
-      <DockPanel Grid.Row="1" Margin="4,10,4,8" LastChildFill="False">
-        <TextBlock Name="PendingCountText" Text="history only · 0件" Foreground="#FF72E68A" FontFamily="Consolas" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" />
-        <Button Content="履歴CSV" DockPanel.Dock="Right" Padding="9,4" Click="ExportHistory_Click" />
-      </DockPanel>
+      <Grid Grid.Row="1" Margin="4,10,4,8">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+        <TextBlock Name="PendingCountText" Grid.Column="0" Text="history only · 0件" Foreground="#FF72E68A" FontFamily="Consolas" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" />
+        <Button Grid.Column="1" Content="履歴CSV" Width="86" Padding="6,4" Margin="8,0,0,0" Click="ExportHistory_Click" />
+      </Grid>
 
       <Border Grid.Row="2" Background="#15171B" BorderBrush="#303238" BorderThickness="1" CornerRadius="4" Padding="6">
         <ListBox Name="ProposalList" BorderThickness="0" Background="Transparent" Foreground="#E7E8EA" SelectionMode="Single" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="ProposalList_SelectionChanged">
@@ -78,7 +79,7 @@
       <WrapPanel Grid.Row="5" Margin="4,8,0,0">
         <TextBlock Text="● connected" Foreground="#FF6C707A" FontFamily="Consolas" FontSize="10" Margin="0,0,12,0" />
         <TextBlock Text="| auto-run enabled" Foreground="#FF6C707A" FontFamily="Consolas" FontSize="10" Margin="0,0,12,0" />
-        <Button Name="HistoryOnlyButton" Content="history only" Foreground="#FF72E68A" Background="Transparent" BorderThickness="0" Padding="2,0" FontFamily="Consolas" FontSize="10" Click="HistoryOnly_Click" ToolTip="承認なしで自動実行し、履歴だけを記録するモード" />
+        <TextBlock Text="history only" Foreground="#FF72E68A" FontFamily="Consolas" FontSize="10" Margin="0,0,12,0" ToolTip="承認なしで自動実行し、履歴だけを記録するモード" />
         <TextBlock Text="| paste code + Enter" Foreground="#FF6C707A" FontFamily="Consolas" FontSize="10" Margin="12,0,0,0" />
       </WrapPanel>
     </Grid>
