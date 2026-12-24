@@ -1,0 +1,143 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<UserControl x:Class="revit_mcp_plugin.UI.ApprovalDockablePaneView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" MinWidth="320" MinHeight="420" xmlns:ui="clr-namespace:revit_mcp_plugin.UI;assembly=RevitMCPPlugin">
+  <TabControl Name="ProposalTabs" Margin="6">
+    <TabItem Header="実行履歴">
+  <Grid Margin="12">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="2*" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+    <DockPanel Grid.Row="0" Margin="0,0,0,10" LastChildFill="False">
+      <TextBlock Text="実行履歴" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+        <TextBlock Name="PendingCountText" VerticalAlignment="Center" Foreground="#FF4682B4" Margin="0,0,8,0" />
+        <Button Name="ExportHistoryButton" Width="30" Height="28" Padding="4" Click="ExportHistory_Click"
+                ToolTip="今回のRevit起動中にAIが行った承認・実行・却下の履歴だけをCSVに書き出します。クリックして保存先を選択します。">
+          <Viewbox Width="18" Height="18">
+            <Grid Width="24" Height="24">
+              <Path Data="M5,2.5 H14 L19,7.5 V21.5 H5 Z M14,2.5 V8 H19" Stroke="#FF4682B4" StrokeThickness="1.5" Fill="Transparent" />
+              <TextBlock Text="CSV" FontSize="5.5" FontWeight="Bold" Foreground="#FF4682B4" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,4" />
+            </Grid>
+          </Viewbox>
+        </Button>
+      </StackPanel>
+    </DockPanel>
+    <StackPanel Grid.Row="1" Margin="0,0,0,10" Visibility="Collapsed">
+      <TextBlock Text="承認モード" FontWeight="SemiBold" Margin="0,0,0,4" />
+      <ComboBox Name="ApprovalModeCombo" SelectionChanged="ApprovalModeCombo_SelectionChanged">
+        <ComboBoxItem Content="毎回承認を求める" Tag="AskEveryChange" />
+        <ComboBoxItem Content="影響の大きい操作だけ確認" Tag="ReviewHighRisk" />
+        <ComboBoxItem Content="フルアクセス（このRevitセッションのみ）" Tag="FullAccess" Foreground="#FFFF8C00" />
+      </ComboBox>
+      <TextBlock Name="ApprovalModeDescription" TextWrapping="Wrap" Foreground="#FF808080" FontSize="11" Margin="0,4,0,0" />
+    </StackPanel>
+    <GroupBox Grid.Row="2" Header="最近の実行履歴" Margin="0,0,0,8">
+      <ListBox Name="ProposalList" SelectionMode="Extended" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="ProposalList_SelectionChanged">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <Border Padding="7" BorderBrush="#22000000" BorderThickness="0,0,0,1">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                  <TextBlock FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
+                  <TextBlock Foreground="#FF808080" FontSize="11" TextWrapping="Wrap" Text="{Binding Summary}" />
+                  <TextBlock Foreground="#FFB06A00" FontSize="10" TextWrapping="Wrap" Text="{Binding UndoStatus}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" HorizontalAlignment="Right" Margin="8,0,0,0">
+                  <TextBlock FontSize="11" HorizontalAlignment="Right" Text="{Binding Status}" />
+                  <TextBlock Foreground="#FFFF8C00" FontSize="10" HorizontalAlignment="Right" Text="{Binding Risk}" />
+                  <TextBlock Foreground="#FF808080" FontSize="10" HorizontalAlignment="Right" Text="{Binding CreatedLabel}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top" Margin="8,0,0,0">
+                  <Button Width="24" Height="24" Padding="2" Margin="0,0,3,0" IsEnabled="{Binding UndoActionEnabled}" ToolTip="{Binding UndoToolTip}" ToolTipService.ShowOnDisabled="True" ToolTipService.InitialShowDelay="350" ToolTipService.ShowDuration="10000" ToolTipService.Placement="Bottom" Click="ProposalUndo_Click" AutomationProperties.Name="このAI操作を元に戻す">
+                    <Button.Style>
+                      <Style TargetType="{x:Type Button}">
+                        <Style.Triggers>
+                          <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.35" /></Trigger>
+                          <DataTrigger Binding="{Binding CanUndo}" Value="False"><Setter Property="Opacity" Value="0.55" /></DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </Button.Style>
+                    <Viewbox Width="15" Height="15">
+                      <Path Data="M9,4 L3,10 L9,16 M3.5,10 H14 C18,10 21,13 21,17 V20" Stroke="#FF3E6FA8" StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                    </Viewbox>
+                  </Button>
+                  <Button Width="24" Height="24" Padding="2" IsEnabled="{Binding RedoActionEnabled}" ToolTip="{Binding RedoToolTip}" ToolTipService.ShowOnDisabled="True" ToolTipService.InitialShowDelay="350" ToolTipService.ShowDuration="10000" ToolTipService.Placement="Bottom" Click="ProposalRedo_Click" AutomationProperties.Name="このAI操作をやり直す">
+                    <Button.Style>
+                      <Style TargetType="{x:Type Button}">
+                        <Style.Triggers>
+                          <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.35" /></Trigger>
+                          <DataTrigger Binding="{Binding CanRedo}" Value="False"><Setter Property="Opacity" Value="0.55" /></DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </Button.Style>
+                    <Viewbox Width="15" Height="15">
+                      <Path Data="M15,4 L21,10 L15,16 M20.5,10 H10 C6,10 3,13 3,17 V20" Stroke="#FF3E6FA8" StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                    </Viewbox>
+                  </Button>
+                </StackPanel>
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ListBox>
+    </GroupBox>
+    <TextBlock Grid.Row="3" Text="変更内容" FontWeight="SemiBold" Margin="0,0,0,4" />
+    <TextBox Name="ProposalDetails" Grid.Row="4" Height="120" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" FontFamily="Consolas" FontSize="11" Padding="6" />
+    <TextBlock Name="ProposalMessage" Grid.Row="5" TextWrapping="Wrap" Foreground="#FFFF8C00" Margin="0,7,0,7" />
+    <StackPanel Grid.Row="6">
+      <WrapPanel HorizontalAlignment="Right" Margin="0,0,0,6" Visibility="Collapsed">
+        <Button Content="選択を却下" MinWidth="90" Margin="0,0,6,0" Padding="8,5" Click="Reject_Click" />
+        <Button Name="ApproveSelectedButton" Content="選択を承認・実行" MinWidth="120" Padding="8,5" IsEnabled="False" Click="Approve_Click" />
+      </WrapPanel>
+      <TextBlock Text="MCP操作は自動実行され、ここには実行結果だけが記録されます。Undo/Redoは最新の操作から実行できます。" TextWrapping="Wrap" Foreground="#FF808080" FontSize="11" />
+    </StackPanel>
+  </Grid>
+    </TabItem>
+    <TabItem Header="AIターミナル">
+      <Border Margin="6" Background="#101114" CornerRadius="7" BorderBrush="#303238" BorderThickness="1">
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="34" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="28" />
+          </Grid.RowDefinitions>
+          <Border Grid.Row="0" Background="#202126" CornerRadius="7,7,0,0" Padding="10,0">
+            <DockPanel VerticalAlignment="Center">
+              <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
+                <Ellipse Width="10" Height="10" Fill="#FF5F57" Margin="0,0,6,0" />
+                <Ellipse Width="10" Height="10" Fill="#FEBC2E" Margin="0,0,6,0" />
+                <Ellipse Width="10" Height="10" Fill="#28C840" />
+              </StackPanel>
+              <TextBlock Text="revit-mcp — ai terminal" Foreground="#FFB8BAC2" FontFamily="Consolas" FontSize="11" HorizontalAlignment="Center" />
+            </DockPanel>
+          </Border>
+          <TextBlock Grid.Row="1" Name="ScriptModeDescription" Margin="14,12,14,6" Foreground="#FF72E68A" FontFamily="Consolas" FontSize="12" TextWrapping="Wrap" />
+          <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Background="#101114">
+            <StackPanel Margin="14,4,14,14">
+              <TextBlock Text="revit-mcp@local:~$ latest-script" Foreground="#FF78A9FF" FontFamily="Consolas" FontSize="12" />
+              <TextBlock Name="ScriptStatusDisplay" Text="no script received" TextWrapping="Wrap" Foreground="#FFB8BAC2" FontFamily="Consolas" FontSize="12" Margin="0,2,0,12" />
+              <TextBlock Text="revit-mcp@local:~$ purpose" Foreground="#FF78A9FF" FontFamily="Consolas" FontSize="12" />
+              <TextBox Name="ScriptPurposeDisplay" MinHeight="28" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" BorderThickness="0" Background="Transparent" Foreground="#FFE7E8EA" FontFamily="Consolas" FontSize="12" Padding="0" />
+              <TextBlock Text="revit-mcp@local:~$ cat script.cs" Foreground="#FF78A9FF" FontFamily="Consolas" FontSize="12" Margin="0,10,0,0" />
+              <TextBox Name="ScriptCodeDisplay" MinHeight="220" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Auto" BorderThickness="0" Background="Transparent" Foreground="#FFD6F5D6" FontFamily="Consolas" FontSize="12" Padding="0" />
+              <TextBlock Text="revit-mcp@local:~$ result" Foreground="#FF78A9FF" FontFamily="Consolas" FontSize="12" Margin="0,10,0,0" />
+              <TextBox Name="ScriptResultDisplay" MinHeight="70" MaxHeight="260" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" BorderThickness="0" Background="Transparent" Foreground="#FFFFD479" FontFamily="Consolas" FontSize="12" Padding="0" />
+            </StackPanel>
+          </ScrollViewer>
+          <TextBlock Grid.Row="3" Text="● connected   |   auto-run enabled   |   history only" Foreground="#FF6C707A" FontFamily="Consolas" FontSize="10" Margin="14,7,0,0" />
+        </Grid>
+      </Border>
+    </TabItem>
+  </TabControl>
+</UserControl>

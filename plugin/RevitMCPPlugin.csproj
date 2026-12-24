@@ -62,7 +62,7 @@
         <PackageReference Include="System.Data.DataSetExtensions" Version="4.5.0"/>
     </ItemGroup>
     <ItemGroup>
-        <Resource Include="Core\Ressources\icon-16.png"/>
+        <Resource Include="Core\Ressources\icon-16-HOST.png"/>
         <Resource Include="Core\Ressources\icon-32.png"/>
     </ItemGroup>
     <ItemGroup>

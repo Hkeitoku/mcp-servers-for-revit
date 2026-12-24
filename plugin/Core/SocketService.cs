@@ -10,6 +10,7 @@ using Newtonsoft.Json.Linq;
 using RevitMCPSDK.API.Models.JsonRPC;
 using RevitMCPSDK.API.Interfaces;
 using revit_mcp_plugin.Configuration;
+using revit_mcp_plugin.UI;
 using revit_mcp_plugin.Utils;
 
 namespace revit_mcp_plugin.Core
@@ -55,6 +56,15 @@ namespace revit_mcp_plugin.Core
         public void Initialize(UIApplication uiApp)
         {
             _uiApp = uiApp;
+            ApprovalPaneController.SetUIApplication(uiApp);
+            try
+            {
+                uiApp.GetDockablePane(ApprovalLauncherPaneProvider.PaneId).Show();
+            }
+            catch
+            {
+                // The launcher may already be visible or Revit may still be creating the docking host.
+            }
 
             // 初始化事件管理器
             // Initialize ExternalEventManager
@@ -239,6 +249,14 @@ namespace revit_mcp_plugin.Core
                     );
                 }
 
+                bool automaticallyApproved = false;
+                if (request.Method == "get_write_approval_status" &&
+                    WriteApprovalCoordinator.Instance.TryHandleRequest(request, requestJson, _commandExecutor,
+                        out var statusResponse, out automaticallyApproved))
+                {
+                    return CreateSuccessResponse(request.Id, statusResponse);
+                }
+
                 // 查找命令
                 // Search for the command in the registry.
                 if (!_commandRegistry.TryGetCommand(request.Method, out var command))
@@ -247,11 +265,21 @@ namespace revit_mcp_plugin.Core
                         $"Method '{request.Method}' not found");
                 }
 
+                if (WriteApprovalCoordinator.Instance.TryHandleRequest(request, requestJson, _commandExecutor,
+                    out var approvalResponse, out automaticallyApproved))
+                {
+                    return CreateSuccessResponse(request.Id, approvalResponse);
+                }
+
                 // 执行命令
                 // Execute command.
                 try
                 {                
-                    object result = command.Execute(request.GetParamsObject(), request.Id);
+                    var parameters = request.GetParamsObject();
+                    object result = automaticallyApproved
+                        ? WriteApprovalCoordinator.Instance.ExecuteAutomatic(request.Method, parameters,
+                            () => command.Execute(parameters, request.Id))
+                        : command.Execute(parameters, request.Id);
 
                     return CreateSuccessResponse(request.Id, result);
                 }
@@ -280,6 +308,11 @@ namespace revit_mcp_plugin.Core
                     $"Internal error: {ex.Message}"
                 );
             }
+        }
+
+        public string ExecuteApprovedRequest(JsonRPCRequest request)
+        {
+            return _commandExecutor.ExecuteCommand(request);
         }
 
         private string CreateSuccessResponse(string id, object result)
