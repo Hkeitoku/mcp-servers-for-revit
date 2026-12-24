@@ -20,7 +20,7 @@
       </DockPanel>
     </Border>
 
-    <TabControl Grid.Row="1" Name="WorkspaceTabs" Background="#101114" BorderThickness="0" Margin="0,6,0,0">
+    <TabControl Grid.Row="1" Name="WorkspaceTabs" TabStripPlacement="None" Background="#101114" BorderThickness="0" Margin="0,6,0,0">
       <TabControl.Resources>
         <Style TargetType="{x:Type TabItem}">
           <Setter Property="Foreground" Value="#FFB8BAC2" />
@@ -105,7 +105,10 @@
     <WrapPanel Grid.Row="2" Margin="4,8,0,0">
       <TextBlock Text="● connected" Foreground="#FF6C707A" FontFamily="Consolas" FontSize="10" Margin="0,0,12,0" />
       <TextBlock Text="| auto-run enabled" Foreground="#FF6C707A" FontFamily="Consolas" FontSize="10" Margin="0,0,12,0" />
-      <TextBlock Text="history only" Foreground="#FF72E68A" FontFamily="Consolas" FontSize="10" Margin="0,0,12,0" ToolTip="承認なしで自動実行し、履歴だけを記録するモード" />
+      <TextBlock Text="|" Foreground="#FF6C707A" FontFamily="Consolas" FontSize="10" Margin="0,0,8,0" />
+      <TextBlock Name="HistorySwitch" Text="history only" Foreground="#FF72E68A" FontFamily="Consolas" FontSize="11" Margin="0,0,8,0" Cursor="Hand" ToolTip="履歴を表示" MouseLeftButtonUp="WorkspaceSwitch_Click" />
+      <TextBlock Text="/" Foreground="#FF6C707A" FontFamily="Consolas" FontSize="10" Margin="0,0,8,0" />
+      <TextBlock Name="ScriptSwitch" Text="script workspace" Foreground="#FF6C707A" FontFamily="Consolas" FontSize="11" Margin="0,0,12,0" Cursor="Hand" ToolTip="スクリプト入力画面を表示" MouseLeftButtonUp="WorkspaceSwitch_Click" />
       <TextBlock Text="| paste code + Enter" Foreground="#FF6C707A" FontFamily="Consolas" FontSize="10" Margin="0,0,0,0" MaxWidth="120" TextWrapping="Wrap" />
     </WrapPanel>
   </Grid>

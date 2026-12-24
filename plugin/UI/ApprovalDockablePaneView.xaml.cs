@@ -8,6 +8,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Markup;
+using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using Newtonsoft.Json;
@@ -27,6 +28,7 @@ public partial class ApprovalDockablePaneView : UserControl, IComponentConnector
     {
         InitializeComponent();
         ProposalList.ItemsSource = _items;
+        SetWorkspace(0);
         RefreshProposals();
         _refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _refreshTimer.Tick += (_, _) => RefreshProposals();
@@ -71,6 +73,29 @@ public partial class ApprovalDockablePaneView : UserControl, IComponentConnector
         {
             ScriptResultDisplay.Text = FormatProposal(proposal);
         }
+    }
+
+    private void WorkspaceSwitch_Click(object sender, MouseButtonEventArgs e)
+    {
+        SetWorkspace(sender == ScriptSwitch ? 1 : 0);
+    }
+
+    private void SetWorkspace(int index)
+    {
+        WorkspaceTabs.SelectedIndex = index;
+        Brush active = new SolidColorBrush(Color.FromRgb(114, 230, 138));
+        Brush inactive = new SolidColorBrush(Color.FromRgb(108, 112, 122));
+        HistorySwitch.Foreground = index == 0 ? active : inactive;
+        ScriptSwitch.Foreground = index == 1 ? active : inactive;
+        var glow = new System.Windows.Media.Effects.DropShadowEffect
+        {
+            Color = Color.FromRgb(114, 230, 138),
+            BlurRadius = 10,
+            ShadowDepth = 0,
+            Opacity = 0.9
+        };
+        HistorySwitch.Effect = index == 0 ? glow : null;
+        ScriptSwitch.Effect = index == 1 ? glow : null;
     }
 
     private void UpdateScriptMonitor(List<WriteApprovalProposal> proposals)
