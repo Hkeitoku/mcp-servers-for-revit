@@ -57,14 +57,6 @@ namespace revit_mcp_plugin.Core
         {
             _uiApp = uiApp;
             ApprovalPaneController.SetUIApplication(uiApp);
-            try
-            {
-                uiApp.GetDockablePane(ApprovalLauncherPaneProvider.PaneId).Show();
-            }
-            catch
-            {
-                // The launcher may already be visible or Revit may still be creating the docking host.
-            }
 
             // 初始化事件管理器
             // Initialize ExternalEventManager
@@ -313,6 +305,30 @@ namespace revit_mcp_plugin.Core
         public string ExecuteApprovedRequest(JsonRPCRequest request)
         {
             return _commandExecutor.ExecuteCommand(request);
+        }
+
+        public string ExecuteScriptFromUi(string purpose, string code, string transactionMode = "auto")
+        {
+            if (string.IsNullOrWhiteSpace(code))
+            {
+                throw new ArgumentException("実行するC#コードが空です。", nameof(code));
+            }
+
+            var request = new
+            {
+                jsonrpc = "2.0",
+                id = "ui-" + Guid.NewGuid().ToString("N"),
+                method = "send_code_to_revit",
+                @params = new
+                {
+                    purpose = purpose ?? "Revit MCP画面から実行",
+                    code,
+                    parameters = Array.Empty<string>(),
+                    transactionMode = string.IsNullOrWhiteSpace(transactionMode) ? "auto" : transactionMode
+                }
+            };
+
+            return ProcessJsonRPCRequest(JsonConvert.SerializeObject(request));
         }
 
         private string CreateSuccessResponse(string id, object result)

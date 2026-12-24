@@ -20,7 +20,7 @@ namespace revit_mcp_plugin.Core
         public Result OnStartup(UIControlledApplication application)
         {
             AiUndoService.Instance.Initialize(application);
-            application.RegisterDockablePane(ApprovalDockablePaneProvider.PaneId, "Revit MCP 承認", new ApprovalDockablePaneProvider());
+            application.RegisterDockablePane(ApprovalDockablePaneProvider.PaneId, "Revit MCP", new ApprovalDockablePaneProvider());
             application.RegisterDockablePane(ApprovalLauncherPaneProvider.PaneId, "MCP履歴", new ApprovalLauncherPaneProvider());
             ApprovalPromptService.Initialize();
             RibbonPanel mcpPanel = application.CreateRibbonPanel("Revit MCP Plugin");
@@ -47,7 +47,6 @@ namespace revit_mcp_plugin.Core
             approvalButtonData.LargeImage = approvalIcon;
             _approvalButton = mcpPanel.AddItem(approvalButtonData) as PushButton;
             application.Idling += UpdateApprovalButton;
-            application.Idling += ShowLauncherPaneOnce;
 
             return Result.Succeeded;
         }
@@ -103,7 +102,6 @@ namespace revit_mcp_plugin.Core
         public Result OnShutdown(UIControlledApplication application)
         {
             application.Idling -= UpdateApprovalButton;
-            application.Idling -= ShowLauncherPaneOnce;
             ApprovalPromptService.Shutdown();
             AiUndoService.Instance.Shutdown(application);
             try
