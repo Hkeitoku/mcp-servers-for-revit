@@ -20,7 +20,7 @@
       </DockPanel>
     </Border>
 
-    <TabControl Grid.Row="1" Name="WorkspaceTabs" TabStripPlacement="None" Background="#101114" BorderThickness="0" Margin="0,6,0,0">
+    <TabControl Grid.Row="1" Name="WorkspaceTabs" Background="#101114" BorderThickness="0" Margin="0,6,0,0">
       <TabControl.Resources>
         <Style TargetType="{x:Type TabItem}">
           <Setter Property="Foreground" Value="#FFB8BAC2" />
@@ -44,6 +44,13 @@
           </Setter>
         </Style>
       </TabControl.Resources>
+      <TabControl.Template>
+        <ControlTemplate TargetType="{x:Type TabControl}">
+          <Border Background="#101114">
+            <ContentPresenter ContentSource="SelectedContent" />
+          </Border>
+        </ControlTemplate>
+      </TabControl.Template>
 
       <TabItem Header="history only">
         <Grid Background="#101114" Margin="4,8,4,0">
