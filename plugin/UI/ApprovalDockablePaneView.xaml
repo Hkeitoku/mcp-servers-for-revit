@@ -8,7 +8,6 @@
       <Grid.RowDefinitions>
         <RowDefinition Height="38" />
         <RowDefinition Height="Auto" />
-        <RowDefinition Height="Auto" MaxHeight="240" />
         <RowDefinition Height="Auto" />
         <RowDefinition Height="1.8*" />
         <RowDefinition Height="Auto" />
@@ -25,14 +24,18 @@
         </DockPanel>
       </Border>
 
-      <Grid Grid.Row="1" Margin="4,10,4,8">
-        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-        <TextBlock Name="PendingCountText" Grid.Column="0" Text="history only · 0件" Foreground="#FF72E68A" FontFamily="Consolas" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" />
-        <Button Grid.Column="1" Content="履歴CSV" Width="86" Padding="6,4" Margin="8,0,0,0" Click="ExportHistory_Click" />
-      </Grid>
-
-      <Border Grid.Row="2" Background="#15171B" BorderBrush="#303238" BorderThickness="1" CornerRadius="4" Padding="6">
-        <ListBox Name="ProposalList" BorderThickness="0" Background="Transparent" Foreground="#E7E8EA" SelectionMode="Single" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="ProposalList_SelectionChanged">
+      <Expander Grid.Row="1" Margin="4,8,4,8" IsExpanded="True" Foreground="#FF72E68A">
+        <Expander.HeaderTemplate>
+          <DataTemplate><TextBlock Text="history only" Foreground="#FF72E68A" FontFamily="Consolas" FontSize="12" /></DataTemplate>
+        </Expander.HeaderTemplate>
+        <Grid Margin="0,5,0,0">
+          <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" MaxHeight="240" /></Grid.RowDefinitions>
+          <DockPanel Grid.Row="0" Margin="0,0,0,6" LastChildFill="False">
+            <TextBlock Name="PendingCountText" Text="0件 · 承認待ち 0件" Foreground="#FFB8BAC2" FontFamily="Consolas" FontSize="11" VerticalAlignment="Center" />
+            <Button Content="履歴CSV" DockPanel.Dock="Right" Width="86" Padding="6,4" Click="ExportHistory_Click" />
+          </DockPanel>
+          <Border Grid.Row="1" Background="#15171B" BorderBrush="#303238" BorderThickness="1" CornerRadius="4" Padding="6">
+          <ListBox Name="ProposalList" BorderThickness="0" Background="Transparent" Foreground="#E7E8EA" SelectionMode="Single" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="ProposalList_SelectionChanged">
           <ItemsControl.ItemTemplate>
             <DataTemplate>
               <Border Padding="7,6" BorderBrush="#303238" BorderThickness="0,0,0,1">
@@ -55,12 +58,14 @@
               </Border>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
-        </ListBox>
-      </Border>
+          </ListBox>
+          </Border>
+        </Grid>
+      </Expander>
 
-      <TextBlock Grid.Row="3" Text="script workspace" Foreground="#78A9FF" FontFamily="Consolas" FontSize="11" Margin="4,10,4,5" />
+      <TextBlock Grid.Row="2" Text="script workspace" Foreground="#78A9FF" FontFamily="Consolas" FontSize="11" Margin="4,10,4,5" />
 
-      <Grid Grid.Row="4">
+      <Grid Grid.Row="3">
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto" />
           <RowDefinition Height="1.4*" />
@@ -76,7 +81,7 @@
         <TextBox Name="ScriptResultDisplay" Grid.Row="3" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Background="#0B0C0F" Foreground="#FFD479" BorderBrush="#303238" FontFamily="Consolas" FontSize="11" Padding="8" />
       </Grid>
 
-      <WrapPanel Grid.Row="5" Margin="4,8,0,0">
+      <WrapPanel Grid.Row="4" Margin="4,8,0,0">
         <TextBlock Text="● connected" Foreground="#FF6C707A" FontFamily="Consolas" FontSize="10" Margin="0,0,12,0" />
         <TextBlock Text="| auto-run enabled" Foreground="#FF6C707A" FontFamily="Consolas" FontSize="10" Margin="0,0,12,0" />
         <TextBlock Text="history only" Foreground="#FF72E68A" FontFamily="Consolas" FontSize="10" Margin="0,0,12,0" ToolTip="承認なしで自動実行し、履歴だけを記録するモード" />
