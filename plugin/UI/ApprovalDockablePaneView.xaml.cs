@@ -73,6 +73,12 @@ public partial class ApprovalDockablePaneView : UserControl, IComponentConnector
         }
     }
 
+    private void HistoryOnly_Click(object sender, RoutedEventArgs e)
+    {
+        ProposalList.Focus();
+        ScriptResultDisplay.Text = "history only\n承認なしでMCP操作を自動実行し、この画面に履歴だけを記録します。\n\nコードを貼り付けてEnterで実行できます。";
+    }
+
     private void UpdateScriptMonitor(List<WriteApprovalProposal> proposals)
     {
         WriteApprovalProposal latest = proposals

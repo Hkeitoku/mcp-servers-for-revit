@@ -25,7 +25,7 @@
         </DockPanel>
       </Border>
 
-      <DockPanel Grid.Row="1" Margin="4,10,4,8">
+      <DockPanel Grid.Row="1" Margin="4,10,4,8" LastChildFill="False">
         <TextBlock Name="PendingCountText" Text="history only · 0件" Foreground="#FF72E68A" FontFamily="Consolas" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" />
         <Button Content="履歴CSV" DockPanel.Dock="Right" Padding="9,4" Click="ExportHistory_Click" />
       </DockPanel>
@@ -75,7 +75,12 @@
         <TextBox Name="ScriptResultDisplay" Grid.Row="3" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Background="#0B0C0F" Foreground="#FFD479" BorderBrush="#303238" FontFamily="Consolas" FontSize="11" Padding="8" />
       </Grid>
 
-      <TextBlock Grid.Row="5" Text="● connected   |   auto-run enabled   |   history only   |   paste code + Enter" Foreground="#FF6C707A" FontFamily="Consolas" FontSize="10" Margin="4,8,0,0" TextWrapping="Wrap" />
+      <WrapPanel Grid.Row="5" Margin="4,8,0,0">
+        <TextBlock Text="● connected" Foreground="#FF6C707A" FontFamily="Consolas" FontSize="10" Margin="0,0,12,0" />
+        <TextBlock Text="| auto-run enabled" Foreground="#FF6C707A" FontFamily="Consolas" FontSize="10" Margin="0,0,12,0" />
+        <Button Name="HistoryOnlyButton" Content="history only" Foreground="#FF72E68A" Background="Transparent" BorderThickness="0" Padding="2,0" FontFamily="Consolas" FontSize="10" Click="HistoryOnly_Click" ToolTip="承認なしで自動実行し、履歴だけを記録するモード" />
+        <TextBlock Text="| paste code + Enter" Foreground="#FF6C707A" FontFamily="Consolas" FontSize="10" Margin="12,0,0,0" />
+      </WrapPanel>
     </Grid>
   </Border>
   </ScrollViewer>
