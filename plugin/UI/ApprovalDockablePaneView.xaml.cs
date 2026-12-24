@@ -6,6 +6,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Markup;
 using System.Windows.Threading;
 using Microsoft.Win32;
@@ -126,29 +127,14 @@ public partial class ApprovalDockablePaneView : UserControl, IComponentConnector
         }
     }
 
-    private void OpenScript_Click(object sender, RoutedEventArgs e)
+    private async void ScriptCodeInput_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        var dialog = new OpenFileDialog
-        {
-            Title = "AIが作成したRevit用C#スクリプトを開く",
-            Filter = "C#スクリプト (*.cs)|*.cs|テキスト (*.txt)|*.txt|すべてのファイル (*.*)|*.*",
-            CheckFileExists = true
-        };
-        if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
-
-        try
-        {
-            ScriptCodeInput.Text = File.ReadAllText(dialog.FileName);
-            ScriptPurposeInput.Text = "外部スクリプト: " + Path.GetFileName(dialog.FileName);
-            ScriptResultDisplay.Text = "読み込みました。内容を確認して「実行」を押してください。\n" + dialog.FileName;
-        }
-        catch (Exception ex)
-        {
-            ScriptResultDisplay.Text = "読み込みエラー: " + ex.Message;
-        }
+        if (e.Key != Key.Enter || Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)) return;
+        e.Handled = true;
+        await RunScriptAsync();
     }
 
-    private async void RunScript_Click(object sender, RoutedEventArgs e)
+    private async Task RunScriptAsync()
     {
         string code = ScriptCodeInput.Text;
         if (string.IsNullOrWhiteSpace(code))

@@ -1,13 +1,14 @@
 <UserControl x:Class="revit_mcp_plugin.UI.ApprovalDockablePaneView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             MinWidth="360" MinHeight="460" Background="#101114">
+             MinWidth="480" MinHeight="460" Background="#101114">
+  <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
   <Border Background="#101114" Padding="10">
     <Grid>
       <Grid.RowDefinitions>
         <RowDefinition Height="38" />
         <RowDefinition Height="Auto" />
-        <RowDefinition Height="1.2*" />
+        <RowDefinition Height="Auto" MaxHeight="240" />
         <RowDefinition Height="Auto" />
         <RowDefinition Height="1.8*" />
         <RowDefinition Height="Auto" />
@@ -25,12 +26,8 @@
       </Border>
 
       <DockPanel Grid.Row="1" Margin="4,10,4,8">
-        <TextBlock Name="PendingCountText" Text="history only · 0件" Foreground="#FF72E68A" FontFamily="Consolas" FontSize="12" VerticalAlignment="Center" />
-        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-          <Button Content=".csを開く" Padding="9,4" Margin="0,0,5,0" Click="OpenScript_Click" />
-          <Button Content="実行" Padding="12,4" Margin="0,0,5,0" Click="RunScript_Click" />
-          <Button Content="CSV" Padding="9,4" Click="ExportHistory_Click" />
-        </StackPanel>
+        <TextBlock Name="PendingCountText" Text="history only · 0件" Foreground="#FF72E68A" FontFamily="Consolas" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" />
+        <Button Content="履歴CSV" DockPanel.Dock="Right" Padding="9,4" Click="ExportHistory_Click" />
       </DockPanel>
 
       <Border Grid.Row="2" Background="#15171B" BorderBrush="#303238" BorderThickness="1" CornerRadius="4" Padding="6">
@@ -41,7 +38,7 @@
                 <Grid>
                   <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                   <StackPanel>
-                    <TextBlock Text="{Binding Title}" Foreground="#78A9FF" FontFamily="Consolas" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Title}" Foreground="#78A9FF" FontFamily="Consolas" TextWrapping="Wrap" />
                     <TextBlock Text="{Binding Summary}" Foreground="#B8BAC2" FontFamily="Consolas" FontSize="11" TextWrapping="Wrap" />
                     <TextBlock Text="{Binding UndoStatus}" Foreground="#FFD479" FontFamily="Consolas" FontSize="10" />
                   </StackPanel>
@@ -73,12 +70,13 @@
           <TextBlock Text="purpose" Foreground="#72E68A" FontFamily="Consolas" VerticalAlignment="Center" />
           <TextBox Name="ScriptPurposeInput" Text="Revit MCP画面から実行" Margin="8,0,0,0" Background="#15171B" Foreground="#E7E8EA" BorderBrush="#303238" Padding="6,3" />
         </DockPanel>
-        <TextBox Name="ScriptCodeInput" Grid.Row="1" AcceptsReturn="True" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Background="#0B0C0F" Foreground="#D6F5D6" BorderBrush="#303238" FontFamily="Consolas" FontSize="12" Padding="8" />
+        <TextBox Name="ScriptCodeInput" Grid.Row="1" AcceptsReturn="True" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Background="#0B0C0F" Foreground="#D6F5D6" BorderBrush="#303238" FontFamily="Consolas" FontSize="12" Padding="8" PreviewKeyDown="ScriptCodeInput_PreviewKeyDown" ToolTip="コードを貼り付けてEnterで実行。Shift+Enterで改行。" />
         <TextBlock Grid.Row="2" Text="result" Foreground="#FFD479" FontFamily="Consolas" Margin="0,8,0,4" />
         <TextBox Name="ScriptResultDisplay" Grid.Row="3" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Background="#0B0C0F" Foreground="#FFD479" BorderBrush="#303238" FontFamily="Consolas" FontSize="11" Padding="8" />
       </Grid>
 
-      <TextBlock Grid.Row="5" Text="● connected   |   auto-run enabled   |   history only   |   external .cs supported" Foreground="#FF6C707A" FontFamily="Consolas" FontSize="10" Margin="4,8,0,0" />
+      <TextBlock Grid.Row="5" Text="● connected   |   auto-run enabled   |   history only   |   paste code + Enter" Foreground="#FF6C707A" FontFamily="Consolas" FontSize="10" Margin="4,8,0,0" TextWrapping="Wrap" />
     </Grid>
   </Border>
+  </ScrollViewer>
 </UserControl>
