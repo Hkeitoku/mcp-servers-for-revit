@@ -84,12 +84,16 @@ Revit APIは、単純なデータ取得APIではありません。建物の要�
 
 自作MCPを含め、一般的なMCPはサーバー側に登録・公開されているツールを呼び出して使います。つまり、必要なツールが用意されていなければ、その操作を実行できません。AIがツールを考えたとしても、MCPサーバーに実装・登録されていない機能を勝手に追加できるわけではありません。
 
+なお、MCPの公式仕様には、操作を行う **Tools** だけでなく、情報を提供する **Resources**、定型的な指示を提供する **Prompts** もあります。ツール一覧はサーバーから取得され、サーバーが対応すれば変更通知もできますが、コード実行機能そのものがMCPに標準搭載されているわけではありません。
+
 ```text
 一般的なMCP：登録済みのツールだけを実行
 Revit MCP ：登録済みのツール ＋ ターミナルからのRevit API / Dynamoコード
 ```
 
 Revit MCPはこの制約を、Revit内のターミナル型実行環境で補います。専用ツールがまだない処理でも、C#コードを送ってRevit APIを直接操作できるため、試作や特殊な建築処理をすぐに組み立てられます。
+
+公式仕様：[MCP Specification](https://modelcontextprotocol.io/specification)、参考実装：[MCP Servers](https://github.com/modelcontextprotocol/servers)
 
 ### Dynamoも操作できる
 
