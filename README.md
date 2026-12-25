@@ -88,7 +88,7 @@ Revit MCPは、Revit APIだけでなくDynamoとの連携も視野に入れて�
 
 ### 図で見るMCPとRevit
 
-![MCPとRevitの関係](./assets/mcp-revit-people-overview.svg)
+![MCPとRevitの関係](./assets/mcp-revit-people-overview.png)
 
 AIが目的を伝え、MCPが依頼を整理し、Revitプラグインが実際のモデル操作へ届けます。
 
