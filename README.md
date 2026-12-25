@@ -88,7 +88,14 @@ Revit MCPは、Revit APIだけでなくDynamoとの連携も視野に入れて�
 
 ### 図で見るMCPとRevit
 
-![建築プロジェクトで見るMCPとRevit](./assets/mcp-revit-architecture-analogy.svg)
+![建築プロジェクトで見るMCPとRevit](./assets/mcp-revit-people-overview.png)
+
+| 人物の動き | 建築での役割 | MCP / Revitでの役割 |
+|---|---|---|
+| 考える人 | 施主・設計者 | AIが目的や要望を伝える |
+| 図面を運ぶ人 | 設計窓口 | MCPクライアントが依頼を受け渡す |
+| 図面を確認する人 | 現場監督 | MCPサーバーがツールと処理を管理する |
+| ノードを操作する人 | 職人・施工道具 | Revit API / Dynamoがモデルを実際に変更する |
 
 AIが目的を伝え、MCPが依頼を整理し、Revitプラグインが実際のモデル操作へ届けます。
 
