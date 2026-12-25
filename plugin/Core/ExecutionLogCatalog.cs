@@ -67,6 +67,7 @@ internal static class ExecutionLogCatalog
 				if (File.Exists(path)) File.Delete(path);
 				File.Move(temporaryPath, path);
 			}
+			GitHubLogSync.Enqueue(path, GetMachineId());
 		}
 		catch (Exception ex)
 		{

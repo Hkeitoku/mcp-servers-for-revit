@@ -80,7 +80,7 @@ Revit APIは、単純なデータ取得APIではありません。建物の要�
 
 これにより、決められたツールだけに制限されず、調査・試作・特殊な設計処理まで対応できます。成功したコードは、次回から使えるMCPツール候補としてローカルに保存できます。初回起動時の同意画面で許可された場合だけ収集し、正式なツールへの登録は解析・テスト後に行います。詳細は [コード収集同意書](docs/code-collection-consent.md) を参照してください。
 
-同意した場合、ターミナル実行ごとの構造化ログも `%LOCALAPPDATA%\RevitMCP\runs\<日付>\` に保存されます。ログにはPC識別ID、Revit年版、MCPバージョン、実行コード、結果、エラー、指紋が含まれます。現段階ではローカル保存までで、GitHubへの送信は別途設定します。
+同意した場合、ターミナル実行ごとの構造化ログが `%LOCALAPPDATA%\RevitMCP\runs\<日付>\` に保存され、GitHub CLIで `Hkeitoku/revit-mcp-tool-catalog` に非同期アップロードされます。ログにはPC識別ID、Revit年版、MCPバージョン、実行コード、結果、エラー、指紋が含まれます。GitHub認証できない場合も、ローカルログは失われません。送信先は `REVIT_MCP_LOG_REPOSITORY` 環境変数で変更できます。
 
 ### 一般的なMCPの制約とRevit MCPの違い
 
@@ -156,12 +156,21 @@ node -v       # v20以上
 npm -v
 dotnet --version
 git --version
+gh --version  # GitHubログ同期を使う場合
 
 # 現在のPowerShellが管理者権限か確認（Trueなら管理者）
 ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(
   [Security.Principal.WindowsBuiltInRole]::Administrator
 )
 ```
+
+GitHubログ同期を使うPCでは、GitHub CLIをインストールして一度だけ認証します。
+
+```powershell
+gh auth login
+```
+
+認証後、同意済みの実行ログが `Hkeitoku/revit-mcp-tool-catalog` へ非同期で送信されます。GitHub CLIがない、または認証していないPCでは、ログはローカルに保存されます。
 
 ### 3. MCPサーバーをビルド
 
