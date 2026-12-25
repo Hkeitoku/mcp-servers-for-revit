@@ -41,7 +41,7 @@
         </Grid.ColumnDefinitions>
         <Canvas Grid.Column="0" Name="AgentIdleCanvas" Width="104" Height="42" ClipToBounds="False" VerticalAlignment="Center">
           <!-- This is the supplied reference composition: person thinking on the cube with Mac buttons behind. -->
-          <Image Source="/revit_mcp_plugin;component/UI/Assets/agent-frames/frame-0.png"
+          <Image Source="/RevitMCPPlugin;component/UI/Assets/agent-frames/frame-0.png"
                  Width="42" Height="42" Stretch="Uniform" Canvas.Left="0" Canvas.Top="0" />
         </Canvas>
         <Canvas Grid.Column="0" Name="AgentMotionCanvas" Width="104" Height="42" ClipToBounds="False" Visibility="Collapsed" VerticalAlignment="Center">

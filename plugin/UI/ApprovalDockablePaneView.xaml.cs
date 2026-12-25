@@ -96,7 +96,7 @@ public partial class ApprovalDockablePaneView : Page, IComponentConnector
 
     private static BitmapImage LoadAgentFrame(int index)
     {
-        return new BitmapImage(new Uri($"pack://application:,,,/revit_mcp_plugin;component/UI/Assets/agent-frames/frame-{index}.png", UriKind.Absolute));
+        return new BitmapImage(new Uri($"pack://application:,,,/RevitMCPPlugin;component/UI/Assets/agent-frames/frame-{index}.png", UriKind.Absolute));
     }
 
     private void ProposalList_SelectionChanged(object sender, SelectionChangedEventArgs e)
