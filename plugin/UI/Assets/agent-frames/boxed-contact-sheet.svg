@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1404" height="244" viewBox="0 0 1404 244" role="img" aria-label="Revit MCP agent animation frames">
+  <title>Revit MCP agent animation frames</title>
+  <rect width="1404" height="244" fill="#0d0e11"/>
+  <g fill="none" stroke="#464a54" stroke-width="2">
+    <rect x="12" y="12" width="220" height="220" rx="7"/>
+    <rect x="244" y="12" width="220" height="220" rx="7"/>
+    <rect x="476" y="12" width="220" height="220" rx="7"/>
+    <rect x="708" y="12" width="220" height="220" rx="7"/>
+    <rect x="940" y="12" width="220" height="220" rx="7"/>
+    <rect x="1172" y="12" width="220" height="220" rx="7"/>
+  </g>
+  <g font-family="Arial, sans-serif" font-size="14" fill="#ffffff">
+    <text x="20" y="34">1</text><text x="252" y="34">2</text><text x="484" y="34">3</text>
+    <text x="716" y="34">4</text><text x="948" y="34">5</text><text x="1180" y="34">6</text>
+  </g>
+  <g>
+    <image href="frame-0.png" x="12" y="12" width="220" height="220" preserveAspectRatio="xMidYMid meet"/>
+    <image href="frame-1.png" x="244" y="12" width="220" height="220" preserveAspectRatio="xMidYMid meet"/>
+    <image href="frame-2.png" x="476" y="12" width="220" height="220" preserveAspectRatio="xMidYMid meet"/>
+    <image href="frame-3.png" x="708" y="12" width="220" height="220" preserveAspectRatio="xMidYMid meet"/>
+    <image href="frame-4.png" x="940" y="12" width="220" height="220" preserveAspectRatio="xMidYMid meet"/>
+    <image href="frame-5.png" x="1172" y="12" width="220" height="220" preserveAspectRatio="xMidYMid meet"/>
+  </g>
+</svg>
