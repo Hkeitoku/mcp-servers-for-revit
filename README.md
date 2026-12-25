@@ -181,6 +181,8 @@ Visual Studioで `mcp-servers-for-revit.sln` を開き、使用するRevitの構
 %AppData%\Autodesk\Revit\Addins\<Revitのバージョン>\
 ```
 
+セットアップパッケージを使う場合は、初回起動時に表示される画面でRevitのバージョンを選択できます。選択した年版に対応するアドインだけがロードされるため、複数年版のRevitが入っているPCでも手動コピー先を間違えにくくなります。
+
 ### 5. ターミナルだけで起動・確認
 
 Revitを起動してプラグインを読み込んだ後、PowerShellをもう1つ開きます。
