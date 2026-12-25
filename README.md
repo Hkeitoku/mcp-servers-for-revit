@@ -335,3 +335,9 @@ Thank you to the original authors for creating the foundation that this project 
 ## License
 
 [MIT](LICENSE)
+
+## 作成者
+
+本プロジェクトは [Hkeitoku](https://github.com/Hkeitoku) が開発しています。
+
+Autodesk RevitとAIをMCPで接続し、建築設計・積算作業を効率化することを目的としています。
