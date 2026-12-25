@@ -88,7 +88,7 @@ Revit MCPは、Revit APIだけでなくDynamoとの連携も視野に入れて�
 
 ### 図で見るMCPとRevit
 
-![建築プロジェクトで見るMCPとRevit](./assets/mcp-revit-people-overview.png)
+![建築プロジェクトで見るMCPとRevit](./assets/mcp-revit-architecture-explainer.png)
 
 | 人物の動き | 建築での役割 | MCP / Revitでの役割 |
 |---|---|---|
