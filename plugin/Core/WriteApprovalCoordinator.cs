@@ -438,6 +438,7 @@ public sealed class WriteApprovalCoordinator
 			AppendAudit((error == null) ? "auto_completed" : "auto_failed", record, _mode.ToString() + ((error == null) ? "" : (" | " + error)));
 			PersistIdempotency(record);
 		}
+		if (error == null) GeneratedToolCatalog.TryRegisterSuccessfulProposal(record);
 	}
 
 	public object ExecuteAutomatic(string method, JObject parameters, Func<object> execute)
@@ -526,6 +527,7 @@ public sealed class WriteApprovalCoordinator
 					PersistIdempotency(proposal);
 				}
 			}
+			if (proposal.Status == "完了") GeneratedToolCatalog.TryRegisterSuccessfulProposal(proposal);
 		}
 		catch (Exception ex)
 		{
