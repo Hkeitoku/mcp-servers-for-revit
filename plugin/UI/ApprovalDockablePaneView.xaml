@@ -1,31 +1,96 @@
-<UserControl x:Class="revit_mcp_plugin.UI.ApprovalDockablePaneView"
+<Page x:Class="revit_mcp_plugin.UI.ApprovalDockablePaneView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             MinWidth="420" MinHeight="420" Background="#101114">
-  <Grid Margin="10">
+             MinWidth="0" MinHeight="420" Background="#101114"
+             HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+             UseLayoutRounding="True" SnapsToDevicePixels="True">
+  <Page.Resources>
+    <Storyboard x:Key="AgentMotionStoryboard" RepeatBehavior="Forever">
+      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="AgentWalker" Storyboard.TargetProperty="(Canvas.Left)" Duration="0:0:1.6">
+        <LinearDoubleKeyFrame Value="0" KeyTime="0:0:0" />
+        <SplineDoubleKeyFrame Value="7" KeyTime="0:0:0.65" KeySpline="0.2,0 0.8,1" />
+        <SplineDoubleKeyFrame Value="0" KeyTime="0:0:1.6" KeySpline="0.2,0 0.8,1" />
+      </DoubleAnimationUsingKeyFrames>
+      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="AgentCubeGroup" Storyboard.TargetProperty="(Canvas.Left)" Duration="0:0:1.6">
+        <LinearDoubleKeyFrame Value="62" KeyTime="0:0:0" />
+        <SplineDoubleKeyFrame Value="72" KeyTime="0:0:0.42" KeySpline="0.15,0 0.25,1" />
+        <SplineDoubleKeyFrame Value="78" KeyTime="0:0:0.78" KeySpline="0.7,0 0.85,1" />
+        <LinearDoubleKeyFrame Value="62" KeyTime="0:0:1.6" />
+      </DoubleAnimationUsingKeyFrames>
+      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="AgentCubeGroup" Storyboard.TargetProperty="(Canvas.Top)" Duration="0:0:1.6">
+        <LinearDoubleKeyFrame Value="7" KeyTime="0:0:0" />
+        <SplineDoubleKeyFrame Value="0" KeyTime="0:0:0.42" KeySpline="0.15,0 0.25,1" />
+        <SplineDoubleKeyFrame Value="7" KeyTime="0:0:0.78" KeySpline="0.7,0 0.85,1" />
+        <LinearDoubleKeyFrame Value="7" KeyTime="0:0:1.6" />
+      </DoubleAnimationUsingKeyFrames>
+    </Storyboard>
+  </Page.Resources>
+  <Grid Name="RootLayout" Margin="0" MinWidth="0" HorizontalAlignment="Stretch" ClipToBounds="False">
     <Grid.RowDefinitions>
-      <RowDefinition Height="38" />
+      <RowDefinition Height="46" />
       <RowDefinition Height="*" />
       <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
-    <Border Grid.Row="0" Background="#202126" CornerRadius="7,7,0,0" Padding="10,0">
-      <DockPanel VerticalAlignment="Center">
-        <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
-          <Ellipse Width="10" Height="10" Fill="#FF5F57" Margin="0,0,6,0" />
-          <Ellipse Width="10" Height="10" Fill="#FEBC2E" Margin="0,0,6,0" />
-          <Ellipse Width="10" Height="10" Fill="#28C840" />
-        </StackPanel>
-        <TextBlock Text="revit-mcp — workspace" Foreground="#FFB8BAC2" FontFamily="Consolas" FontSize="12" HorizontalAlignment="Center" />
-      </DockPanel>
+    <Border Grid.Row="0" Margin="8,8,8,0" Background="#202126" BorderBrush="#303238" BorderThickness="1" CornerRadius="7" Padding="10,0" HorizontalAlignment="Stretch" MinWidth="0">
+      <Grid VerticalAlignment="Center">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <Canvas Grid.Column="0" Name="AgentIdleCanvas" Width="104" Height="30" ClipToBounds="False">
+          <StackPanel Canvas.Left="0" Canvas.Top="22" Orientation="Horizontal">
+            <Ellipse Width="5" Height="5" Fill="#FF5F57" Margin="0,0,3,0" />
+            <Ellipse Width="5" Height="5" Fill="#FEBC2E" Margin="0,0,3,0" />
+            <Ellipse Width="5" Height="5" Fill="#28C840" />
+          </StackPanel>
+          <Canvas Canvas.Left="42" Canvas.Top="7">
+            <Polygon Points="0,5 7,0 14,5 7,10" Fill="#72E68A" Stroke="#B7FFC4" StrokeThickness="0.6" />
+            <Polygon Points="0,5 7,10 7,23 0,18" Fill="#28C840" Stroke="#147A2D" StrokeThickness="0.6" />
+            <Polygon Points="7,10 14,5 14,18 7,23" Fill="#1EA936" Stroke="#147A2D" StrokeThickness="0.6" />
+          </Canvas>
+          <Canvas Canvas.Left="18" Canvas.Top="0">
+            <Ellipse Canvas.Left="13" Canvas.Top="0" Width="7" Height="7" Fill="#E7E8EA" />
+            <Path Fill="#E7E8EA" Data="M 14,7 C 10,8 9,12 11,16 L 15,19 L 23,18 L 20,12 C 19,9 17,8 14,7 Z" />
+            <Line X1="17" Y1="11" X2="23" Y2="14" Stroke="#E7E8EA" StrokeThickness="2.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+            <Line X1="16" Y1="18" X2="10" Y2="23" Stroke="#E7E8EA" StrokeThickness="2.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+            <Line X1="20" Y1="17" X2="26" Y2="23" Stroke="#E7E8EA" StrokeThickness="2.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+          </Canvas>
+        </Canvas>
+        <Canvas Grid.Column="0" Name="AgentMotionCanvas" Width="104" Height="30" ClipToBounds="False" Visibility="Collapsed">
+          <StackPanel Canvas.Left="0" Canvas.Top="22" Orientation="Horizontal">
+            <Ellipse Width="5" Height="5" Fill="#FF5F57" Margin="0,0,3,0" />
+            <Ellipse Width="5" Height="5" Fill="#FEBC2E" Margin="0,0,3,0" />
+            <Ellipse Width="5" Height="5" Fill="#28C840" />
+          </StackPanel>
+          <Canvas Name="AgentWalker" Canvas.Left="24" Canvas.Top="1">
+            <Ellipse Canvas.Left="13" Canvas.Top="0" Width="7" Height="7" Fill="#E7E8EA" />
+            <Path Fill="#E7E8EA" Data="M 15,7 C 11,8 9,11 10,15 L 12,20 L 19,20 L 21,14 C 22,11 20,8 17,7 Z" />
+            <Line X1="13" Y1="11" X2="7" Y2="15" Stroke="#E7E8EA" StrokeThickness="2.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+            <Line X1="19" Y1="11" X2="25" Y2="9" Stroke="#E7E8EA" StrokeThickness="2.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+            <Line X1="14" Y1="19" X2="8" Y2="25" Stroke="#E7E8EA" StrokeThickness="2.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+            <Line X1="18" Y1="19" X2="25" Y2="24" Stroke="#E7E8EA" StrokeThickness="2.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+          </Canvas>
+          <Canvas Name="AgentCubeGroup" Canvas.Left="62" Canvas.Top="7">
+            <Polygon Name="AgentCubeTop" Points="0,5 7,0 14,5 7,10" Fill="#72E68A" Stroke="#B7FFC4" StrokeThickness="0.6" />
+            <Polygon Name="AgentCubeLeft" Points="0,5 7,10 7,23 0,18" Fill="#28C840" Stroke="#147A2D" StrokeThickness="0.6" />
+            <Polygon Name="AgentCubeRight" Points="7,10 14,5 14,18 7,23" Fill="#1EA936" Stroke="#147A2D" StrokeThickness="0.6" />
+          </Canvas>
+        </Canvas>
+        <TextBlock Grid.Column="1" Text="revit-mcp — workspace" Foreground="#FFB8BAC2" FontFamily="Consolas" FontSize="11" HorizontalAlignment="Left" Margin="8,0,4,0" TextTrimming="CharacterEllipsis" />
+      </Grid>
     </Border>
 
-    <TabControl Grid.Row="1" Name="WorkspaceTabs" Background="#101114" BorderThickness="0" Margin="0,6,0,0">
+    <TabControl Grid.Row="1" Name="WorkspaceTabs" Background="#101114" BorderThickness="0" Margin="8,6,8,0" MinWidth="0"
+                HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
       <TabControl.Resources>
         <Style TargetType="{x:Type TabItem}">
           <Setter Property="Foreground" Value="#FFB8BAC2" />
           <Setter Property="FontFamily" Value="Consolas" />
           <Setter Property="FontSize" Value="12" />
+          <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+          <Setter Property="VerticalContentAlignment" Value="Stretch" />
           <Setter Property="Template">
             <Setter.Value>
               <ControlTemplate TargetType="{x:Type TabItem}">
@@ -46,19 +111,20 @@
       </TabControl.Resources>
       <TabControl.Template>
         <ControlTemplate TargetType="{x:Type TabControl}">
-          <Border Background="#101114">
-            <ContentPresenter ContentSource="SelectedContent" />
+          <Border Background="#101114" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+            <ContentPresenter ContentSource="SelectedContent" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
           </Border>
         </ControlTemplate>
       </TabControl.Template>
 
       <TabItem Header="history only">
-        <Grid Background="#101114" Margin="4,8,4,0">
+        <Grid Background="#101114" Margin="0,8,0,0">
           <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
-          <WrapPanel Grid.Row="0" Margin="0,0,0,6">
-            <TextBlock Name="PendingCountText" Text="0件 · 承認待ち 0件" Foreground="#FFB8BAC2" FontFamily="Consolas" FontSize="11" VerticalAlignment="Center" Margin="0,4,12,4" TextWrapping="Wrap" />
-            <TextBlock Text="履歴CSVを書き出す" Foreground="#FF78A9FF" FontFamily="Consolas" FontSize="11" Cursor="Hand" VerticalAlignment="Center" Margin="0,4,0,4" MouseLeftButtonUp="ExportHistoryLink_Click" />
-          </WrapPanel>
+          <Grid Grid.Row="0" Margin="0,0,0,6" HorizontalAlignment="Stretch" MinWidth="0">
+            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+            <TextBlock Name="PendingCountText" Grid.Row="0" Text="0件 · 承認待ち 0件" Foreground="#FFB8BAC2" FontFamily="Consolas" FontSize="11" HorizontalAlignment="Stretch" TextAlignment="Left" TextWrapping="Wrap" Margin="0,4,0,2" />
+            <TextBlock Grid.Row="1" Text="履歴CSVを書き出す" Foreground="#FF78A9FF" FontFamily="Consolas" FontSize="11" Cursor="Hand" HorizontalAlignment="Left" TextWrapping="Wrap" Margin="0,2,0,4" MouseLeftButtonUp="ExportHistoryLink_Click" />
+          </Grid>
           <Border Grid.Row="1" Background="#15171B" BorderBrush="#303238" BorderThickness="1" CornerRadius="4" Padding="6">
             <ListBox Name="ProposalList" BorderThickness="0" Background="Transparent" Foreground="#E7E8EA" SelectionMode="Single" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="ProposalList_SelectionChanged">
               <ItemsControl.ItemTemplate>
@@ -90,33 +156,37 @@
 
       <TabItem Header="script workspace">
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Background="#101114">
-          <Grid Margin="4,8,4,0">
+          <Grid Margin="0,8,0,0">
             <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
               <RowDefinition Height="Auto" />
               <RowDefinition Height="220" />
               <RowDefinition Height="Auto" />
               <RowDefinition Height="130" />
             </Grid.RowDefinitions>
-            <DockPanel Grid.Row="0" Margin="0,0,0,5">
+            <Grid Grid.Row="0" Margin="0,0,0,5">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
               <TextBlock Text="purpose" Foreground="#72E68A" FontFamily="Consolas" VerticalAlignment="Center" />
-              <TextBox Name="ScriptPurposeInput" Text="Revit MCP画面から実行" Margin="8,0,0,0" Background="#15171B" Foreground="#E7E8EA" BorderBrush="#303238" Padding="6,3" />
-            </DockPanel>
-            <TextBox Name="ScriptCodeInput" Grid.Row="1" AcceptsReturn="True" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Background="#0B0C0F" Foreground="#D6F5D6" BorderBrush="#303238" FontFamily="Consolas" FontSize="12" Padding="8" PreviewKeyDown="ScriptCodeInput_PreviewKeyDown" ToolTip="コードを貼り付けてEnterで実行。Shift+Enterで改行。" />
-            <TextBlock Grid.Row="2" Text="result" Foreground="#FFD479" FontFamily="Consolas" Margin="0,8,0,4" />
-            <TextBox Name="ScriptResultDisplay" Grid.Row="3" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Background="#0B0C0F" Foreground="#FFD479" BorderBrush="#303238" FontFamily="Consolas" FontSize="11" Padding="8" />
+              <TextBox Grid.Column="1" Name="ScriptPurposeInput" Text="Revit MCP画面から実行" Margin="8,0,0,0" MinWidth="0" HorizontalAlignment="Stretch" Background="#15171B" Foreground="#E7E8EA" BorderBrush="#303238" Padding="6,3" />
+            </Grid>
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,5">
+              <TextBlock Text="language" Foreground="#72E68A" FontFamily="Consolas" VerticalAlignment="Center" Margin="0,0,8,0" />
+              <TextBlock Name="CSharpSwitch" Text="C#" Foreground="#72E68A" FontFamily="Consolas" FontSize="11" Cursor="Hand" Margin="0,0,12,0" MouseLeftButtonUp="LanguageSwitch_Click" ToolTip="Revit APIを直接実行" />
+              <TextBlock Text="|" Foreground="#6C707A" FontFamily="Consolas" Margin="0,0,8,0" />
+              <TextBlock Name="PythonSwitch" Text="Python" Foreground="#6C707A" FontFamily="Consolas" FontSize="11" Cursor="Hand" MouseLeftButtonUp="LanguageSwitch_Click" ToolTip="Dynamoなしで通常のPythonをテスト実行" />
+            </StackPanel>
+            <TextBox Name="ScriptCodeInput" Grid.Row="2" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Background="#0B0C0F" Foreground="#D6F5D6" BorderBrush="#303238" FontFamily="Consolas" FontSize="12" Padding="8" PreviewKeyDown="ScriptCodeInput_PreviewKeyDown" ToolTip="コードを貼り付けてEnterで実行。Shift+Enterで改行。" />
+            <TextBlock Grid.Row="3" Text="result" Foreground="#FFD479" FontFamily="Consolas" Margin="0,8,0,4" />
+            <TextBox Name="ScriptResultDisplay" Grid.Row="4" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Background="#0B0C0F" Foreground="#FFD479" BorderBrush="#303238" FontFamily="Consolas" FontSize="11" Padding="8" />
           </Grid>
         </ScrollViewer>
       </TabItem>
     </TabControl>
 
-    <WrapPanel Grid.Row="2" Margin="4,8,0,0">
-      <TextBlock Text="● connected" Foreground="#FF6C707A" FontFamily="Consolas" FontSize="10" Margin="0,0,12,0" />
-      <TextBlock Text="| auto-run enabled" Foreground="#FF6C707A" FontFamily="Consolas" FontSize="10" Margin="0,0,12,0" />
-      <TextBlock Text="|" Foreground="#FF6C707A" FontFamily="Consolas" FontSize="10" Margin="0,0,8,0" />
-      <TextBlock Name="HistorySwitch" Text="history only" Foreground="#FF72E68A" FontFamily="Consolas" FontSize="11" Margin="0,0,8,0" Cursor="Hand" ToolTip="履歴を表示" MouseLeftButtonUp="WorkspaceSwitch_Click" />
-      <TextBlock Text="/" Foreground="#FF6C707A" FontFamily="Consolas" FontSize="10" Margin="0,0,8,0" />
-      <TextBlock Name="ScriptSwitch" Text="script workspace" Foreground="#FF6C707A" FontFamily="Consolas" FontSize="11" Margin="0,0,12,0" Cursor="Hand" ToolTip="スクリプト入力画面を表示" MouseLeftButtonUp="WorkspaceSwitch_Click" />
-      <TextBlock Text="| paste code + Enter" Foreground="#FF6C707A" FontFamily="Consolas" FontSize="10" Margin="0,0,0,0" MaxWidth="120" TextWrapping="Wrap" />
-    </WrapPanel>
+    <Grid Grid.Row="2" Margin="8,8,8,0" MinWidth="0" HorizontalAlignment="Stretch">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+      <TextBlock Grid.Column="0" Name="ScriptSwitch" Text="| script workspace |" Foreground="#FF6C707A" FontFamily="Consolas" FontSize="11" HorizontalAlignment="Stretch" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" Cursor="Hand" ToolTip="スクリプト入力画面を表示" MouseLeftButtonUp="WorkspaceSwitch_Click" />
+      <TextBlock Grid.Column="1" Name="HistorySwitch" Text="history only |" Foreground="#FF72E68A" FontFamily="Consolas" FontSize="11" HorizontalAlignment="Stretch" TextAlignment="Left" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Cursor="Hand" ToolTip="履歴を表示" MouseLeftButtonUp="WorkspaceSwitch_Click" />
+    </Grid>
   </Grid>
-</UserControl>
+</Page>

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -18,11 +19,13 @@ using revit_mcp_plugin.Core;
 
 namespace revit_mcp_plugin.UI;
 
-public partial class ApprovalDockablePaneView : UserControl, IComponentConnector
+public partial class ApprovalDockablePaneView : Page, IComponentConnector
 {
     private readonly ObservableCollection<WriteApprovalProposal> _items = new();
     private readonly DispatcherTimer _refreshTimer;
     private string _latestScriptId;
+    private string _scriptLanguage = "C#";
+    private bool _agentMotionActive;
 
     public ApprovalDockablePaneView()
     {
@@ -63,7 +66,19 @@ public partial class ApprovalDockablePaneView : UserControl, IComponentConnector
         }
 
         PendingCountText.Text = $"history only · {_items.Count}件 · 承認待ち {WriteApprovalCoordinator.Instance.PendingCount}件";
+        SetAgentMotion(proposals.Any(item => item.Status is "実行中" or "自動実行中"));
         UpdateScriptMonitor(proposals);
+    }
+
+    private void SetAgentMotion(bool active)
+    {
+        AgentIdleCanvas.Visibility = active ? Visibility.Collapsed : Visibility.Visible;
+        AgentMotionCanvas.Visibility = active ? Visibility.Visible : Visibility.Collapsed;
+        if (_agentMotionActive == active) return;
+        _agentMotionActive = active;
+        if (FindResource("AgentMotionStoryboard") is not System.Windows.Media.Animation.Storyboard storyboard) return;
+        if (active) storyboard.Begin(this, true);
+        else storyboard.Remove(this);
     }
 
     private void ProposalList_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -78,6 +93,11 @@ public partial class ApprovalDockablePaneView : UserControl, IComponentConnector
     private void WorkspaceSwitch_Click(object sender, MouseButtonEventArgs e)
     {
         SetWorkspace(sender == ScriptSwitch ? 1 : 0);
+    }
+
+    private void LanguageSwitch_Click(object sender, MouseButtonEventArgs e)
+    {
+        SetScriptLanguage(sender == PythonSwitch ? "Python" : "C#");
     }
 
     private void SetWorkspace(int index)
@@ -96,6 +116,24 @@ public partial class ApprovalDockablePaneView : UserControl, IComponentConnector
         };
         HistorySwitch.Effect = index == 0 ? glow : null;
         ScriptSwitch.Effect = index == 1 ? glow : null;
+    }
+
+    private void SetScriptLanguage(string language)
+    {
+        _scriptLanguage = language;
+        Brush active = new SolidColorBrush(Color.FromRgb(114, 230, 138));
+        Brush inactive = new SolidColorBrush(Color.FromRgb(108, 112, 122));
+        CSharpSwitch.Foreground = language == "C#" ? active : inactive;
+        PythonSwitch.Foreground = language == "Python" ? active : inactive;
+        var glow = new System.Windows.Media.Effects.DropShadowEffect
+        {
+            Color = Color.FromRgb(114, 230, 138),
+            BlurRadius = 10,
+            ShadowDepth = 0,
+            Opacity = 0.9
+        };
+        CSharpSwitch.Effect = language == "C#" ? glow : null;
+        PythonSwitch.Effect = language == "Python" ? glow : null;
     }
 
     private void UpdateScriptMonitor(List<WriteApprovalProposal> proposals)
@@ -169,21 +207,77 @@ public partial class ApprovalDockablePaneView : UserControl, IComponentConnector
         string code = ScriptCodeInput.Text;
         if (string.IsNullOrWhiteSpace(code))
         {
-            ScriptResultDisplay.Text = "実行するC#コードがありません。.csを開くか、コードを貼り付けてください。";
+            ScriptResultDisplay.Text = $"実行する{_scriptLanguage}コードがありません。コードを貼り付けてください。";
             return;
         }
 
-        ScriptResultDisplay.Text = "実行中…\nHistory only のため、この操作は自動実行されます。";
+        ScriptResultDisplay.Text = _scriptLanguage == "Python"
+            ? "Pythonをローカル実行中…\nこれはDynamoではなく、PCのPythonで実行します。"
+            : "C#をRevitで実行中…\nHistory only のため、この操作は自動実行されます。";
+        SetAgentMotion(true);
         try
         {
-            string response = await Task.Run(() => SocketService.Instance.ExecuteScriptFromUi(ScriptPurposeInput.Text, code));
+            string response = _scriptLanguage == "Python"
+                ? await RunPythonAsync(code)
+                : await Task.Run(() => SocketService.Instance.ExecuteScriptFromUi(ScriptPurposeInput.Text, code));
             ScriptResultDisplay.Text = response;
-            RefreshProposals();
+            if (_scriptLanguage == "C#") RefreshProposals();
         }
         catch (Exception ex)
         {
             ScriptResultDisplay.Text = "実行エラー: " + ex.Message;
         }
+        finally
+        {
+            SetAgentMotion(false);
+        }
+    }
+
+    private static async Task<string> RunPythonAsync(string code)
+    {
+        var startInfo = new ProcessStartInfo
+        {
+            FileName = "python",
+            Arguments = "-u -",
+            UseShellExecute = false,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            CreateNoWindow = true,
+            StandardOutputEncoding = System.Text.Encoding.UTF8,
+            StandardErrorEncoding = System.Text.Encoding.UTF8
+        };
+
+        using var process = new Process { StartInfo = startInfo };
+        try
+        {
+            if (!process.Start()) return "Pythonを起動できませんでした。";
+        }
+        catch (Exception ex)
+        {
+            return "Pythonを起動できませんでした。PATHにPythonを追加してください。\n" + ex.Message;
+        }
+
+        await process.StandardInput.WriteAsync(code);
+        await process.StandardInput.FlushAsync();
+        process.StandardInput.Close();
+
+        Task<string> outputTask = process.StandardOutput.ReadToEndAsync();
+        Task<string> errorTask = process.StandardError.ReadToEndAsync();
+        Task completedTask = Task.Run(() => process.WaitForExit(30000));
+        await Task.WhenAll(outputTask, errorTask, completedTask);
+
+        if (!process.HasExited)
+        {
+            try { process.Kill(); } catch { }
+            return "Pythonが30秒以内に終了しませんでした。";
+        }
+
+        string output = outputTask.Result;
+        string error = errorTask.Result;
+        return process.ExitCode == 0
+            ? (string.IsNullOrWhiteSpace(output) ? "Python実行完了（出力なし）" : output)
+            : $"Python実行エラー（終了コード {process.ExitCode}）\n{error}{output}";
     }
 
     private void ExportHistory_Click(object sender, RoutedEventArgs e)
