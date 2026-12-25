@@ -29,8 +29,49 @@ The **MCP Server** (TypeScript) translates tool calls from AI clients into WebSo
 
 ## Requirements
 
-- **Node.js 18+** (for the MCP server)
+- **Node.js 20+** (for the MCP server)
 - **Autodesk Revit 2020 - 2026** (any supported version)
+
+## 初めて使う方へ（GitHubから取得）
+
+### 1. リポジトリをクローン
+
+PowerShellで次を実行します。
+
+```powershell
+cd C:\dev
+git clone https://github.com/Hkeitoku/mcp-servers-for-revit.git
+cd mcp-servers-for-revit
+```
+
+### 2. MCPサーバーをビルド
+
+```powershell
+cd server
+npm install
+npm run build
+```
+
+### 3. Revitプラグインをビルド
+
+Visual Studioで `mcp-servers-for-revit.sln` を開き、使用するRevitの構成（例：`Debug R26`）でビルドします。Revit起動中はDLLがロックされるため、インストール時はRevitを閉じてください。
+
+### 4. 起動
+
+Revitを起動し、MCPクライアントに次を登録します。Claude Desktopの場合は `claude_desktop_config.json` に設定します。
+
+```json
+{
+  "mcpServers": {
+    "mcp-server-for-revit": {
+      "command": "cmd",
+      "args": ["/c", "npx", "-y", "mcp-server-for-revit"]
+    }
+  }
+}
+```
+
+詳しい開発・手動インストール手順は [SETUP.md](./SETUP.md) を参照してください。
 
 ## Quick Start (Using a Release)
 
