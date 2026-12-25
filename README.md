@@ -15,9 +15,106 @@ mcp-servers-for-revit enables AI clients like Claude, Cline, and other MCP-compa
 > [!NOTE]
 > This is a fork of the original [revit-mcp](https://github.com/mcp-servers-for-revit/revit-mcp) project with additional tools and functionality improvements.
 
-## Architecture
+## Requirements
 
-GitHub上で確実に表示できるよう、構成図はシンプルなテキスト図にしています。
+- **Node.js 20+** (for the MCP server)
+- **Autodesk Revit 2020 - 2026** (any supported version)
+
+## 最短セットアップ
+
+### 1. GitHubから取得
+
+PowerShellで実行します。
+
+```powershell
+cd C:\dev
+git clone https://github.com/Hkeitoku/mcp-servers-for-revit.git
+cd mcp-servers-for-revit
+```
+
+### 2. 管理者権限と必要ツールを確認
+
+通常、ユーザーのAppDataへ入れるだけなら管理者権限は不要です。権限エラーが出た場合だけ、PowerShellを「管理者として実行」してください。
+
+```powershell
+node -v       # v20以上
+npm -v
+dotnet --version
+git --version
+
+# 現在のPowerShellが管理者権限か確認（Trueなら管理者）
+([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(
+  [Security.Principal.WindowsBuiltInRole]::Administrator
+)
+```
+
+### 3. MCPサーバーをビルド
+
+```powershell
+cd server
+npm install
+npm run build
+```
+
+`server/build/index.js` が作成されたら成功です。
+
+### 4. Revitプラグインを入れる
+
+Visual Studioで `mcp-servers-for-revit.sln` を開き、使用するRevitの構成（例：`Debug R26`）でビルドします。Revit起動中はDLLがロックされるため、ビルド・配置時はRevitを閉じてください。
+
+リリース版を使う場合は、[Releases](https://github.com/Hkeitoku/mcp-servers-for-revit/releases) のZIPを展開し、`.addin` と `revit_mcp_plugin` を次のフォルダへ配置します。
+
+```text
+%AppData%\Autodesk\Revit\Addins\<Revitのバージョン>\
+```
+
+### 5. AIまたはターミナルから接続
+
+Revitを起動してプラグインを読み込んだ後、AIクライアントに次を登録します。Claude Desktopの場合は `claude_desktop_config.json` に設定します。
+
+```json
+{
+  "mcpServers": {
+    "mcp-server-for-revit": {
+      "command": "cmd",
+      "args": ["/c", "npx", "-y", "mcp-server-for-revit"]
+    }
+  }
+}
+```
+
+開発中のローカルビルドを使う場合は、`command` を `node`、`args` をビルドした `server/build/index.js` の絶対パスにします。
+
+## 接続確認
+
+### AIに確認させる
+
+接続したAIに、次のプロンプトをそのまま送ります。
+
+```text
+Revit MCPの接続確認をしてください。
+読み取り専用の get_current_view_info を実行し、現在のRevitドキュメント名とアクティブビュー名を返してください。
+モデルの変更はしないでください。
+```
+
+ドキュメント名とビュー名が返れば接続成功です。
+
+### ターミナルで確認する
+
+Revitが起動している状態で、次を実行します。
+
+```powershell
+# Revit MCPの既定ポートが開いているか確認
+Test-NetConnection 127.0.0.1 -Port 8080
+
+# Trueなら通信ポートは待ち受け中
+```
+
+`TcpTestSucceeded : True` にならない場合は、Revitが起動しているか、プラグインが読み込まれているか、設定のポート番号が8080かを確認してください。
+
+詳しい開発・手動インストール手順は [SETUP.md](./SETUP.md) を参照してください。
+
+## Architecture
 
 ```text
 AIクライアント（Claude / Cline など）
@@ -34,54 +131,6 @@ Revitプラグイン（plugin/）
         ▼
 Autodesk Revit
 ```
-
-The **MCP Server** (TypeScript) translates tool calls from AI clients into WebSocket messages. The **Revit Plugin** (C#) runs inside Revit, listens for those messages, and dispatches them to the **Command Set** (C#), which executes the actual Revit API operations and returns results back up the chain.
-
-## Requirements
-
-- **Node.js 20+** (for the MCP server)
-- **Autodesk Revit 2020 - 2026** (any supported version)
-
-## 初めて使う方へ（GitHubから取得）
-
-### 1. リポジトリをクローン
-
-PowerShellで次を実行します。
-
-```powershell
-cd C:\dev
-git clone https://github.com/Hkeitoku/mcp-servers-for-revit.git
-cd mcp-servers-for-revit
-```
-
-### 2. MCPサーバーをビルド
-
-```powershell
-cd server
-npm install
-npm run build
-```
-
-### 3. Revitプラグインをビルド
-
-Visual Studioで `mcp-servers-for-revit.sln` を開き、使用するRevitの構成（例：`Debug R26`）でビルドします。Revit起動中はDLLがロックされるため、インストール時はRevitを閉じてください。
-
-### 4. 起動
-
-Revitを起動し、MCPクライアントに次を登録します。Claude Desktopの場合は `claude_desktop_config.json` に設定します。
-
-```json
-{
-  "mcpServers": {
-    "mcp-server-for-revit": {
-      "command": "cmd",
-      "args": ["/c", "npx", "-y", "mcp-server-for-revit"]
-    }
-  }
-}
-```
-
-詳しい開発・手動インストール手順は [SETUP.md](./SETUP.md) を参照してください。
 
 ## Quick Start (Using a Release)
 
