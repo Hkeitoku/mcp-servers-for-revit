@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using revit_mcp_plugin.UI;
 
 namespace revit_mcp_plugin.Core;
 
@@ -20,6 +21,7 @@ internal static class GeneratedToolCatalog
 	{
 		try
 		{
+			if (!ConsentPromptService.IsCollectionAllowed) return;
 			if (proposal == null || proposal.Method != "send_code_to_revit" ||
 				(proposal.Status != "完了" && proposal.Status != "自動完了")) return;
 

@@ -16,6 +16,7 @@ namespace revit_mcp_plugin.Core
         private PushButton _approvalButton;
         private UIApplication _uiApplication;
         private bool _launcherShown;
+        private bool _consentCheckCompleted;
 
         public Result OnStartup(UIControlledApplication application)
         {
@@ -46,6 +47,7 @@ namespace revit_mcp_plugin.Core
             approvalButtonData.Image = approvalIcon;
             approvalButtonData.LargeImage = approvalIcon;
             _approvalButton = mcpPanel.AddItem(approvalButtonData) as PushButton;
+            application.Idling += ShowConsentOnce;
             application.Idling += UpdateApprovalButton;
 
             return Result.Succeeded;
@@ -81,6 +83,13 @@ namespace revit_mcp_plugin.Core
             }
         }
 
+        private void ShowConsentOnce(object sender, IdlingEventArgs args)
+        {
+            if (_consentCheckCompleted) return;
+            _consentCheckCompleted = true;
+            ConsentPromptService.ShowIfNeeded();
+        }
+
         private static ImageSource CreateApprovalIcon()
         {
             DrawingGroup drawing = new DrawingGroup();
@@ -102,6 +111,7 @@ namespace revit_mcp_plugin.Core
         public Result OnShutdown(UIControlledApplication application)
         {
             application.Idling -= UpdateApprovalButton;
+            application.Idling -= ShowConsentOnce;
             ApprovalPromptService.Shutdown();
             AiUndoService.Instance.Shutdown(application);
             try
