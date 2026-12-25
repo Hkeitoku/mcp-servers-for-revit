@@ -69,6 +69,7 @@
         <Resource Include="Core\Ressources\settings-16.png"/>
         <Resource Include="Core\Ressources\settings-32.png"/>
         <Resource Include="UI\Assets\agent-idle.png"/>
+        <Resource Include="UI\Assets\agent-frames\frame-*.png"/>
     </ItemGroup>
     <ItemGroup>
         <PackageReference Include="Newtonsoft.Json" Version="13.0.3"/>

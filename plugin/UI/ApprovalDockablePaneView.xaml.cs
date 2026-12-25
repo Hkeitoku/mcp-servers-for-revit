@@ -10,6 +10,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Markup;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using Newtonsoft.Json;
@@ -23,9 +24,11 @@ public partial class ApprovalDockablePaneView : Page, IComponentConnector
 {
     private readonly ObservableCollection<WriteApprovalProposal> _items = new();
     private readonly DispatcherTimer _refreshTimer;
+    private readonly DispatcherTimer _agentFrameTimer;
     private string _latestScriptId;
     private string _scriptLanguage = "C#";
     private bool _agentMotionActive;
+    private int _agentFrameIndex;
 
     public ApprovalDockablePaneView()
     {
@@ -36,7 +39,10 @@ public partial class ApprovalDockablePaneView : Page, IComponentConnector
         _refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _refreshTimer.Tick += (_, _) => RefreshProposals();
         _refreshTimer.Start();
+        _agentFrameTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(180) };
+        _agentFrameTimer.Tick += (_, _) => AdvanceAgentFrame();
         Unloaded += (_, _) => _refreshTimer.Stop();
+        Unloaded += (_, _) => _agentFrameTimer.Stop();
     }
 
     private void RefreshProposals()
@@ -76,9 +82,21 @@ public partial class ApprovalDockablePaneView : Page, IComponentConnector
         AgentMotionCanvas.Visibility = active ? Visibility.Visible : Visibility.Collapsed;
         if (_agentMotionActive == active) return;
         _agentMotionActive = active;
-        if (FindResource("AgentMotionStoryboard") is not System.Windows.Media.Animation.Storyboard storyboard) return;
-        if (active) storyboard.Begin(this, true);
-        else storyboard.Remove(this);
+        _agentFrameIndex = 0;
+        AgentFrameImage.Source = LoadAgentFrame(_agentFrameIndex);
+        if (active) _agentFrameTimer.Start();
+        else _agentFrameTimer.Stop();
+    }
+
+    private void AdvanceAgentFrame()
+    {
+        _agentFrameIndex = (_agentFrameIndex + 1) % 6;
+        AgentFrameImage.Source = LoadAgentFrame(_agentFrameIndex);
+    }
+
+    private static BitmapImage LoadAgentFrame(int index)
+    {
+        return new BitmapImage(new Uri($"pack://application:,,,/revit_mcp_plugin;component/UI/Assets/agent-frames/frame-{index}.png", UriKind.Absolute));
     }
 
     private void ProposalList_SelectionChanged(object sender, SelectionChangedEventArgs e)
