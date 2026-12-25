@@ -45,6 +45,8 @@ namespace revit_mcp_plugin.Core
 
         public bool IsRunning => _isRunning;
 
+        public string RevitVersion { get; private set; } = "unknown";
+
         public int Port
         {
             get => _port;
@@ -66,6 +68,7 @@ namespace revit_mcp_plugin.Core
             // Get the current Revit version.
             var versionAdapter = new RevitMCPSDK.API.Utils.RevitVersionAdapter(_uiApp.Application);
             string currentVersion = versionAdapter.GetRevitVersion();
+            RevitVersion = currentVersion;
             _logger.Info("当前 Revit 版本: {0}\nCurrent Revit version: {0}", currentVersion);
 
 
