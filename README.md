@@ -17,18 +17,22 @@ mcp-servers-for-revit enables AI clients like Claude, Cline, and other MCP-compa
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    Client["MCP Client<br/>(Claude, Cline, etc.)"]
-    Server["MCP Server<br/><code>server/</code>"]
-    Plugin["Revit Plugin<br/><code>plugin/</code>"]
-    CommandSet["Command Set<br/><code>commandset/</code>"]
-    Revit["Revit API"]
+GitHub上で確実に表示できるよう、構成図はシンプルなテキスト図にしています。
 
-    Client <-->|stdio| Server
-    Server <-->|WebSocket| Plugin
-    Plugin -->|loads| CommandSet
-    CommandSet -->|executes| Revit
+```text
+AIクライアント（Claude / Cline など）
+        │ stdio
+        ▼
+MCPサーバー（server/）
+        │ WebSocket
+        ▼
+Revitプラグイン（plugin/）
+        │ 読み込み
+        ▼
+コマンドセット（commandset/）
+        │ Revit APIを実行
+        ▼
+Autodesk Revit
 ```
 
 The **MCP Server** (TypeScript) translates tool calls from AI clients into WebSocket messages. The **Revit Plugin** (C#) runs inside Revit, listens for those messages, and dispatches them to the **Command Set** (C#), which executes the actual Revit API operations and returns results back up the chain.
