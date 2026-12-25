@@ -86,6 +86,12 @@ Revit MCPは、Revit APIだけでなくDynamoとの連携も視野に入れて�
 
 **専用ツール、Revit APIコード、Dynamoを同じMCPの入口から使えること**が、このRevit MCPの大きな自由度です。
 
+### 図で見るMCPとRevit
+
+![MCPとRevitの関係](./assets/mcp-revit-overview.svg)
+
+AIが目的を伝え、MCPが依頼を整理し、Revitプラグインが実際のモデル操作へ届けます。
+
 ## このMCPの最大の特徴
 
 ファイルを変換するだけではなく、**AIが起動中のRevitと直接つながり、現在のモデルを確認しながら作業できる**ことです。
