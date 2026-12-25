@@ -68,49 +68,26 @@ Visual Studioで `mcp-servers-for-revit.sln` を開き、使用するRevitの構
 %AppData%\Autodesk\Revit\Addins\<Revitのバージョン>\
 ```
 
-### 5. AIまたはターミナルから接続
+### 5. ターミナルだけで起動・確認
 
-Revitを起動してプラグインを読み込んだ後、AIクライアントに次を登録します。Claude Desktopの場合は `claude_desktop_config.json` に設定します。
-
-```json
-{
-  "mcpServers": {
-    "mcp-server-for-revit": {
-      "command": "cmd",
-      "args": ["/c", "npx", "-y", "mcp-server-for-revit"]
-    }
-  }
-}
-```
-
-開発中のローカルビルドを使う場合は、`command` を `node`、`args` をビルドした `server/build/index.js` の絶対パスにします。
-
-## 接続確認
-
-### AIに確認させる
-
-接続したAIに、次のプロンプトをそのまま送ります。
-
-```text
-Revit MCPの接続確認をしてください。
-読み取り専用の get_current_view_info を実行し、現在のRevitドキュメント名とアクティブビュー名を返してください。
-モデルの変更はしないでください。
-```
-
-ドキュメント名とビュー名が返れば接続成功です。
-
-### ターミナルで確認する
-
-Revitが起動している状態で、次を実行します。
+Revitを起動してプラグインを読み込んだ後、PowerShellをもう1つ開きます。
 
 ```powershell
-# Revit MCPの既定ポートが開いているか確認
-Test-NetConnection 127.0.0.1 -Port 8080
-
-# Trueなら通信ポートは待ち受け中
+cd C:\dev\mcp-servers-for-revit\server
+node build\index.js
 ```
 
-`TcpTestSucceeded : True` にならない場合は、Revitが起動しているか、プラグインが読み込まれているか、設定のポート番号が8080かを確認してください。
+MCPサーバーが起動したままになれば成功です。終了するときは `Ctrl+C` を押します。
+
+別のPowerShellで、Revit側の通信ポートを確認します。
+
+```powershell
+Test-NetConnection 127.0.0.1 -Port 8080
+```
+
+`TcpTestSucceeded : True` になれば、Revitプラグインが通信を待ち受けています。`False` の場合は、Revitが起動しているか、プラグインが読み込まれているか、設定のポート番号が8080かを確認してください。
+
+この手順で、AIクライアントを使わずに「ビルド済み」「MCPサーバー起動済み」「Revit接続口が開いている」ことを確認できます。
 
 詳しい開発・手動インストール手順は [SETUP.md](./SETUP.md) を参照してください。
 
