@@ -6,6 +6,12 @@
 
 mcp-servers-for-revit enables AI clients like Claude, Cline, and other MCP-compatible tools to read, create, modify, and delete elements in Revit projects. It consists of three components: a TypeScript MCP server that exposes tools to AI, a C# Revit add-in that bridges commands into Revit, and a command set that implements the actual Revit API operations.
 
+## このプロジェクトについて
+
+このプロジェクトは、AIアシスタントとAutodesk RevitをMCP（Model Context Protocol）で接続するためのツールです。AIからRevitのモデル情報を読み取ったり、建築設計・積算に関わる作業を実行したりできます。
+
+主な構成は、AIとRevitをつなぐMCPサーバー、Revit内で動作するプラグイン、Revit APIを実行するコマンドセットの3つです。
+
 > [!NOTE]
 > This is a fork of the original [revit-mcp](https://github.com/mcp-servers-for-revit/revit-mcp) project with additional tools and functionality improvements.
 
