@@ -39,26 +39,10 @@
           <ColumnDefinition Width="*" />
           <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
-        <Canvas Grid.Column="0" Name="AgentIdleCanvas" Width="104" Height="30" ClipToBounds="False">
-          <StackPanel Canvas.Left="0" Canvas.Top="22" Orientation="Horizontal">
-            <Ellipse Width="5" Height="5" Fill="#FF5F57" Margin="0,0,3,0" />
-            <Ellipse Width="5" Height="5" Fill="#FEBC2E" Margin="0,0,3,0" />
-            <Ellipse Width="5" Height="5" Fill="#28C840" />
-          </StackPanel>
-          <Canvas Canvas.Left="68" Canvas.Top="5">
-            <Polygon Points="0,5 9,0 18,5 9,10" Fill="#8BFFA0" Stroke="#C8FFD0" StrokeThickness="0.7" />
-            <Polygon Points="0,5 9,10 9,23 0,18" Fill="#35D957" Stroke="#16882E" StrokeThickness="0.7" />
-            <Polygon Points="9,10 18,5 18,18 9,23" Fill="#24B744" Stroke="#16882E" StrokeThickness="0.7" />
-          </Canvas>
-          <!-- Idle: a clear, compact seated silhouette, kept separate from the cube. -->
-          <Canvas Canvas.Left="19" Canvas.Top="0">
-            <Ellipse Canvas.Left="12" Canvas.Top="0" Width="8" Height="8" Fill="#F1F2F4" />
-            <Path Fill="#F1F2F4" Data="M 13,8 C 10,9 9,12 10,16 L 12,19 L 20,19 L 21,13 C 20,10 17,8 13,8 Z" />
-            <Path Fill="#F1F2F4" Data="M 12,13 L 7,17 L 5,20 L 7,21 L 10,19 L 16,16 Z" />
-            <Path Fill="#F1F2F4" Data="M 19,13 L 24,16 L 27,16 L 27,18 L 23,18 L 18,16 Z" />
-            <Path Fill="#F1F2F4" Data="M 13,18 L 9,22 L 8,26 L 10,27 L 13,24 L 17,20 Z" />
-            <Path Fill="#F1F2F4" Data="M 18,18 L 22,22 L 27,24 L 26,27 L 22,26 L 16,21 Z" />
-          </Canvas>
+        <Canvas Grid.Column="0" Name="AgentIdleCanvas" Width="104" Height="42" ClipToBounds="False">
+          <!-- This is the supplied reference composition: person thinking on the cube with Mac buttons behind. -->
+          <Image Source="/revit_mcp_plugin;component/UI/Assets/agent-idle.png"
+                 Width="82" Height="42" Stretch="Uniform" Canvas.Left="0" Canvas.Top="0" />
         </Canvas>
         <Canvas Grid.Column="0" Name="AgentMotionCanvas" Width="104" Height="30" ClipToBounds="False" Visibility="Collapsed">
           <StackPanel Canvas.Left="0" Canvas.Top="22" Orientation="Horizontal">
@@ -66,13 +50,13 @@
             <Ellipse Width="5" Height="5" Fill="#FEBC2E" Margin="0,0,3,0" />
             <Ellipse Width="5" Height="5" Fill="#28C840" />
           </StackPanel>
-          <Canvas Name="AgentWalker" Canvas.Left="20" Canvas.Top="0">
-            <Ellipse Canvas.Left="12" Canvas.Top="0" Width="8" Height="8" Fill="#F1F2F4" />
-            <Path Fill="#F1F2F4" Data="M 13,8 C 10,9 9,12 10,16 L 12,20 L 20,20 L 21,14 C 21,11 17,8 13,8 Z" />
-            <Path Fill="#F1F2F4" Data="M 12,11 L 6,15 L 3,15 L 3,17 L 7,18 L 15,14 Z" />
-            <Path Fill="#F1F2F4" Data="M 19,11 L 25,7 L 28,8 L 27,10 L 22,15 Z" />
-            <Path Fill="#F1F2F4" Data="M 13,19 L 8,24 L 3,27 L 5,29 L 11,27 L 17,21 Z" />
-            <Path Fill="#F1F2F4" Data="M 19,19 L 23,24 L 30,26 L 29,29 L 23,27 L 16,21 Z" />
+          <Canvas Name="AgentWalker" Canvas.Left="24" Canvas.Top="0">
+            <Ellipse Canvas.Left="11" Canvas.Top="0" Width="8" Height="8" Fill="#F1F2F4" />
+            <Path Fill="#F1F2F4" Data="M 12,8 C 9,10 9,13 10,16 L 12,20 L 19,20 L 21,14 C 20,10 16,8 12,8 Z" />
+            <Path Fill="#F1F2F4" Data="M 11,12 L 5,16 L 2,16 L 2,18 L 6,19 L 14,15 Z" />
+            <Path Fill="#F1F2F4" Data="M 19,12 L 24,8 L 28,9 L 27,11 L 22,15 Z" />
+            <Path Fill="#F1F2F4" Data="M 12,19 L 7,24 L 3,27 L 5,29 L 11,27 L 16,21 Z" />
+            <Path Fill="#F1F2F4" Data="M 18,19 L 22,24 L 29,26 L 28,29 L 22,27 L 16,21 Z" />
           </Canvas>
           <Canvas Name="AgentCubeGroup" Canvas.Left="68" Canvas.Top="7">
             <Polygon Name="AgentCubeTop" Points="0,5 9,0 18,5 9,10" Fill="#8BFFA0" Stroke="#C8FFD0" StrokeThickness="0.7" />
