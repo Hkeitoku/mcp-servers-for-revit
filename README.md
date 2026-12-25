@@ -12,6 +12,17 @@ mcp-servers-for-revit enables AI clients like Claude, Cline, and other MCP-compa
 
 主な構成は、AIとRevitをつなぐMCPサーバー、Revit内で動作するプラグイン、Revit APIを実行するコマンドセットの3つです。
 
+## このMCPの最大の特徴
+
+ファイルを変換するだけではなく、**AIが起動中のRevitと直接つながり、現在のモデルを確認しながら作業できる**ことです。
+
+- 現在のビューや要素を読み取り、状況に合わせて判断できる
+- 壁・部屋・レベルなどのRevit操作を、専用ツールから実行できる
+- 実行前の承認、履歴、監査ログ、Undo連携で作業を確認できる
+- 成功したC#処理を、次回から使えるMCPツールとして自動登録できる
+
+つまり、Revitを閉じた状態でデータだけを処理するのではなく、**AIをRevit作業の隣に置いて、確認しながら実務を進められるMCP**です。
+
 > [!NOTE]
 > This is a fork of the original [revit-mcp](https://github.com/mcp-servers-for-revit/revit-mcp) project with additional tools and functionality improvements.
 
